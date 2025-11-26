@@ -1,0 +1,8499 @@
+HOST CGI Interface
+Version 1.24.0
+
+english + deutsch
+
+24.03.2017
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Contents
+
+Inhaltsverzeichnis
+
+Version History
+
+Versions Historie
+
+Generell discription
+
+Page / Seite
+3
+10
+
+Allgemeine Beschreibung
+
+22
+
+Global return value
+
+Globale Rückgabewerte
+
+33
+
+Commands
+
+Kommandos
+
+0x0001
+
+GetVersion
+
+34
+
+0x0002
+
+GetDoorStatus
+
+35
+
+0x0003
+
+DriveTray
+
+37
+
+0x0004
+
+Restore
+
+39
+
+0x0005
+
+Confirm
+
+40
+
+0x0006
+
+Cancel
+
+41
+
+0x0007
+
+AddTray
+
+42
+
+0x0008
+
+GetMachine Info
+
+43
+
+0x0009
+
+SetAlphaText
+
+44
+
+0x000A
+
+SetInputText
+
+45
+
+0x000B
+
+SetDataText
+
+46
+
+0x000C
+
+GetInputText
+
+47
+
+0x000D
+
+GetButtons
+
+48
+
+0x000E
+
+SetHostLamp
+
+49
+
+0x000F
+
+Standby
+
+50
+
+0x0010
+
+SetPosLamp
+
+51
+
+0x0011
+
+TrayInfo
+
+52
+
+0x0012
+
+DisplayError
+
+53
+
+0x0013
+
+StorageStatistic
+
+54
+
+0x0014
+
+StorageCompression
+
+55
+
+0x0015
+
+TrayTransfer
+
+56
+
+0x0016
+
+SetHMIandLamps
+
+57
+
+0x0017
+
+MoveDoor
+
+58
+
+0x0018
+
+ReleaseTray
+
+59
+
+0x0019
+
+OperatingTime
+
+60
+
+Simulate system message
+
+62
+
+Examples of the position indicators
+
+64
+
+Examples of the depth indicators
+
+65
+
+Logfiles of cgi interface
+
+66
+
+Created from PD Controls
+
+24.03.2017
+
+Page 2 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+HOST
+CGI - Interface
+
+Shuttle XP
+C3SX00-000/
+
+1.24
+1.23
+1.22
+1.21
+1.20
+1.19
+1.18
+1.17
+1.16
+1.15
+
+1.12
+1.11
+1.10
+
+05.08.00
+05.06.00
+05.05.02
+05.05.01
+05.05.00
+05.04.00
+05.02.02
+05.02.00
+05.01.01
+05.01.00
+05.00.00
+04.00.01
+03.04.05
+04.00.00
+03.04.03
+03.04.01
+03.02.02
+03.02.00
+
+1.9
+
+03.01.00
+
+1.8
+1.7
+
+03.00.00
+02.06.00
+
+1.6
+
+02.05.00
+
+1.5
+1.4
+1.3
+
+02.04.00
+02.02.00
+02.00.00
+
+1.14
+1.13
+
+Shuttle XPcrane
+C3SXC00-000/
+
+Shuttle XPlus
+C3SXP0-000/
+
+Shuttle XPmultiple
+C3SXM00-000/
+
+VCM
+C3CV00-000/
+
+VCM
+C3CVR0-000/
+
+Horizontal
+C3CH00-000/
+
+03.06.00
+
+03.04.00
+03.02.02
+03.02.01
+03.02.00
+02.03.00
+
+01.03.00
+
+01.03.00
+02.00.00
+
+01.01.00
+01.00.00
+S024/01.00.00
+S025/01.00.00
+
+01.04.00
+
+01.00.00
+
+02.00.00
+01.01.00
+01.00.00
+S024/01.00.00
+S025/01.00.00
+
+01.01.00
+01.00.00
+
+S015/01.00.00
+S007/01.00.00
+S009/01.00.00
+
+S007/01.00.00
+S009/01.00.00
+
+IMPORTANT NOTE
+Some CGI-commands have notice about parameter, wich must modify in the service mode. For further details of the Shuttle products please read the technical information C3000 Parameter
+setting of of all systems.
+The CGI-command 0x2 GetDoorStatus use the parameter OpeningMsg DW 102 and MachineMsg DW 106 informs the host about the current system message of the HMI.
+For further details of the text please read the technical information. Overview of all numbered messages from the C2000 and C3000 control systems.
+ANMERKUNGEN
+Bei verschiedenen CGI-Kommandos wird auf Parameter verwiesen, die im Servicebetrieb einzustellen sind. Nähere Informationen entnehmen Sie bitte für die aufgeführten Shuttle-Produkte
+dem technischem Dokument C3000 Parametereinstellungen aller Systeme
+Das CGI-Kommando 0x2 GetDoorStatus verwendet die Parameter OpeningMsg DW 102 und MachineMsg DW 106, um den Host über die aktuelle Systemmeldung zu informieren, die im HMI
+angezeigt wird.
+Nähere Informationen zu den den Meldungstexten entnehmen Sie bitte dem technischem Dokument Overview of all numbered messages from the C2000 and C3000 control systems.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 3 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+If the control received the command RestoreTray (0x0004) with the valid
+Parameter HostID (HI) but the Shuttle dont have this HI, the control run in error
+mode.
+The problem is solved.
+The TrayPosFlag is also set, after a shelf base was driven into the access opening
+with he semi-automatic mode
+
+Wenn bei dem Kommando RestoreTray (0x0004) der gültige Parameter HostID (HI)
+gesendet wurde, die jedoch in dem Shuttle nich bekannt war, ging die Steuerung in
+K.-H. Jungen
+einen Programmfehler.
+Das Problem ist behoben.
+Das TrayPosFlag wird nun auch gesetzt, nachdem Fachboden im Halbautomatik zur
+R. Wöhrle
+Bedienöffnung gefahren wurde
+LCS Remote Control für den Megamat RS
+LCS Remote Control for the Megamat RS
+Wenn der Bediener einem VPN Zugriff via PPservice / Opbrowser zugestimmt hat,
+If the operator has an approved VPN access via PC service / browser, then the CGI
+dann wird die CGI Schnittstelle aus Sicherheitsgründen solange gesperrt, bis der
+interface will remain locked for safety reasons until the VPN access is terminated.
+R. Wöhrle
+VPN Zugriff beendet wird.
+The controller responds with a return value 0x000xFFFF (65535) = unit is in service
+Die Steuerung antwortet mit dem Rückgabewert 0x000xFFFF (65535) = unit is in
+mode, function not possible! hex.
+SERVICE mode, function not possible! hex.
+The command 0x0002 (GetDoorStatus) has been enhanced by the parameter
+Das Kommando 0x0002 GetDoortStatus wurde durch den neuen Parameter
+R. Wöhrle
+DBD740 MaskNumber
+DBD740 MaskNumber erweitert.
+Bugfix - Kommando 0x0002 GetDoorStatus (Shuttle Produkte)
+Bugfix - Command 0x0002 GetDoorStatus (Shuttle Products)
+Wurde bei der Betriebsart Hubtür nur bei Liftfahrt zu ein Tablar mit dem
+In mode saftey shutter closed by lift drives a tray was insert with the command
+Kommando AddTray angemeldet, dann wurden die Parameter CurTray und
+K.-H. Jungen
+AddTray, the parameter CurTray and CurTrayLower were not correct.
+CurTrayLower nicht korrekt gesetzt.
+The problem is solved.
+Das Problem ist behoben.
+
+1.24.0
+
+10.03.2017
+
+1.23.0
+
+26.01.2016
+
+1.23.0
+
+26.01.2016
+
+1.23.0
+
+26.01.2016
+
+1.23.0
+
+27.01.2016
+
+1.23.0
+
+18.01.2016
+
+The command 0x0002 (GetDoorStatus) has been enhanced by the parameters
+DBD736 LiftPosition and DBD740 MaskNumber
+
+Das Kommando 0x0002 GetDoortStatus wurde durch den neuen Parameter
+DBD736 LiftPosition und DBD740 MaskNumber erweitert.
+
+1.23.0
+
+15.01.2016
+
+New command 0x0019 OperatingTime added.
+
+1.23.0
+
+14.01.2016
+
+LCS Remote Control
+If the operator has an approved VPN access via PC service / browser, then the CGI
+interface will remain locked for safety reasons until the VPN access is terminated.
+The controller responds with a return value 0x000xFFFF (65535) = unit is in service
+mode, function not possible! hex.
+
+Das Kommando 0x0019 OperatingTime ist verfügbar
+LCS Remote Control
+Wenn der Bediener einem VPN Zugriff via PPservice / Opbrowser zugestimmt hat,
+dann wird die CGI Schnittstelle aus Sicherheitsgründen solange gesperrt, bis der
+VPN Zugriff beendet wird.
+Die Steuerung antwortet mit dem Rückgabewert 0x000xFFFF (65535) = unit is in
+SERVICE mode, function not possible! hex.
+
+1.23.0
+
+17.11.2015
+
+DemoCase
+The Simulation of the system messages is now available with the Shuttle XP.
+
+1.22.0
+
+29.10.2015
+
+Command 0x0008 GetMachineInfo
+Kommando 0x0008 GetMachineInfo
+The branding parameters in the command 0x0008 GetMachineInfo been extended. Der Parameter Branding im Kommando 0x0008 GetMachineInfo wurde erweitert. K.-H. Jungen
+4 = Swisslog
+4 = Swisslog
+
+14.10.2015
+
+Bugfix - Command 0x0001 GetVersion (Shuttle Products)
+Since version 1.16 the parameter Version had a wrong value.
+Version 1.21 = wrong value 80015000
+Version 1.22 = correct value 80011600
+The problem is solved.
+
+1.22.0
+
+Created from PD Controls
+
+DemoCase
+Die Simulation von System Meldungen ist nun auch beim Shuttle XP möglich.
+
+Bugfix - Kommando 0x0001 GetVersion (Shuttle Produkten)
+Seit der Version 1.16 wude der Parameter Version falsch übermittelt.
+Version 1.21 = falscher Wert 80015000
+Version 1.22 = richtiger Wert 80011600
+Das Problem ist behoben.
+
+24.03.2017
+
+K.-H. Jungen
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+Page 4 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+Bugfix - Kommando 0x0002 GetDoortStatus
+Wird das Tablar jetzt mit [F5] in der Halbautomatik oder durch ein Telegramm per
+Host pneumatisch entriegelt, dann änderte sich die der Statie von CurrentTray,
+LevelLower und TrayLower auf eine gültige Null. Das Problem ist behoben.
+
+K.-H. Jungen
+
+1.21.0
+
+14.07.2015
+
+Bugfix - Command 0x0002 GetDoortStatus
+If the tray unlock pneumat with [F5] in the semi-automatic or a telegram via Host,
+then changed the the Statie of CurrentTray, Lower Level and TrayLower to a valid
+zero. The problem is solved.
+
+1.21.0
+
+03.07.2015
+
+New command 0x0018 ReleaseTray added.
+
+Das Kommando 0x0018 ReleaseTray ist verfügbar
+
+K.-H. Jungen
+
+1.21.0
+
+02.07.2015
+
+The command 0x0002 (GetDoorStatus) has been enhanced by the parameters
+DBW648 UnknownTray, DBD650 RetryMSG, DBD654 AbortMSG and DBW658
+StatusMSG
+
+Das Kommando 0x0002 GetDoortaus wurde durch den neuen Parameter
+DBW648 UnknownTray, DBD650 RetryMSG, DBD654 AbortMSG und DBW658
+StatusMSG erweitert.
+
+K.-H. Jungen
+
+1.21.0
+
+29.06.2015
+
+In command 0x0004 Restore the parameter tray and level has been adjusted.
+There is a new return value 0x00040020 (32) = tray on level 0 is unknown
+
+Im Kommando 0x0004 Restore wurde der Parameter Tray und Ebene angepasst. Es
+K.-H. Jungen
+gibt einen neuen Rückgabewert 0x00040020 (32) = Tablar in Ebene 0 ist unbekannt
+
+The input field will be deleted upon receipt of telegrams listed by the software of
+the C3000:
+3 DriveTray
+9 SetAlphaText
+10 SetInputText
+11 SetDataText
+16 SetPosLamp
+22 SetHMIandLamps
+This parameter 115.3 is factory-made enabled.
+The controller responds to the command with the return values DriveTray
+0x0003001A (26) = not a valid Tablarnummer when a tray number the valid range
+of values> 99999 exceeds.
+
+Das Eingabefeld wird bei Empfang der aufgeführten Telegramme von der Software
+der C3000 gelöscht:
+3 DriveTray
+9 SetAlphaText
+10 SetInputText
+11 SetDataText
+16 SetPosLamp
+22 SetHMIandLamps
+Der Parameter 115.3 ist werkseitig aktiviert.
+Die Steuerung antwortet auf das Kommando DriveTray mit dem Rückgabewerte
+0x0003001A (26) = keine gültige Tablarnummer, wenn eine Talbarnummer den
+gültigen Wertebereich > 99999 überschreitet.
+Das Kommando AddTray hat einen neuen Rückgabewerte
+0x0007001A (26) = keine gültige Tablarnummer, wenn die Talbarnummer den
+gültigen Wertebereich > 99999 überschreitet.
+Bufix
+Der Text beim Kommando SetInputText wird nicht immer gelöscht, wenn ein
+Leerstring gesendet wurde.
+Bugfix
+Beim Kommando SetHMIandLamps kann es vorkommen, dass das Eingabefeld
+beschrieben wurde.
+
+1.21.0
+
+23.06.2015
+
+1.21.0
+
+19.06.2015
+
+1.21.0
+
+19.06.2015
+
+1.21.0
+
+18.06.2015
+
+1.21.0
+
+18.06.2015
+
+1.21.0
+
+18.06.2015
+
+1.20.0
+
+18.03.2015
+
+1.19.0
+
+22.07.2014
+
+Created from PD Controls
+
+The command AddTray ha a new return value
+0x0007001A (26) = no valid tray number, if the tray number valid range > 99999
+Bugfix
+The text at the command SetInpuText is not always cleared when an empty string
+has been sent.
+Bugfix
+When command SetHMIandLamps it can happen that the input field has been
+described.
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+
+The branding parameters in the command 0x0008 GetMachineInfo been extended. Der Parameter Branding im Kommando 0x0008 GetMachineInfo wurde erweitert.
+K.-H. Jungen
+3 = Lager.Technik.Gerk
+3 = Lager.Technik.Gerk L.T.G
+Bugfix - all commands
+If the 2nd generation of LogiControl 200 with the IPC is activated in the menu
+1.5.3.0.0.0, the responses to the CGI interface with the 0x000yFFF8 (y = number of
+the command)
+The command 0x0008 GetMachineInfo has been extended to the parameter
+branding.
+0 = kardex remstar
+1 = OEM Jungheinrich
+2 = OEM Apfel
+
+24.03.2017
+
+Bugfix - Alle Kommandos
+Wenn nun die der 2. Generation der Logicontrol 200 mit dem IPC im Menü
+K.-H. Jungen
+1.5.3.0.0.0 aktiviert wird , antwortet die CGI-Schnittstelle mit dem 0x000yFFF8 (y =
+Nummer des Befehls)
+Das Kommando 0x0008 GetMachineInfo wurde um den Parameter Branding
+erweitert.
+K.-H. Jungen
+0 = kardex remstar
+R. Wöhrle
+1 = OEM Jungheinrich
+2 = OEM Apfel
+
+Page 5 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+At the commands 0x00003 DriveTray, 0x0010 Set Pos Lamp and 0x0016 Set HMI
+Bei den Kommandos 0x0003 DriveTray, 0x0010 Set Pos Lamp und 0x0016 Set HMI
+and Lamps the software controls the position and depth indicators as defined by
+and Lamps wurde die Ansteuerung der Positions- und Tiefenanzeige gemäß der
+04.12.2013 was adjusted.
+Definition vom 04.12.2013 angepasst.
+K.-H. Jungen
+For further informations please look the examples on capter 'position indicators' or Für weitere Informationen finden Sie in den Kapiteln 'position indicators' oder
+'depth indicators'.
+'depth indicators'.
+Bugfix - command 0x00003 DriveTray
+Bugfix - Kommando 0x00003 DriveTray
+K.-H. Jungen
+If only two parameters, Level Lift and TrayLift sent valid, it could lead to a pointer Wenn nur die beiden Parameter LevelLift und TrayLift gültig gesendet wurden,
+error.
+konnte es zu einem Pointer-Error kommen.
+
+1.19.0
+
+14.05.2014
+
+1.18.0
+
+19.02.2014
+
+1.18.0
+
+13.01.2014
+
+the function of the position display was adapted to current definition
+
+Die Funktion der Positionsanzeige wurde an die aktuelle Definition angepasst
+
+1.17.0
+
+17.12.2013
+
+Bugfix - command 0x00002
+If the parameter 100.2 Liftrepositionierung was enable, it could happen that the
+two parameters CurTray and TrayPosFlag were not set if there was a shelf in the
+user opening the Shuttle.
+
+Bugfix - Kommando 0x00002 TrayInfo
+Wenn der Parameter 100.2 Liftrepositionierung gesetzt war, konnte es vorkommen
+K.-H. Jungen
+das die beidenParameter CurTray und TrayPosFlag nicht gesetzt wurden, wenn sich
+ein Tablar in der Bedienöffnung des Shuttle befand.
+
+1.17.0
+
+06.12.2013
+
+1.17.0
+
+11.09.2013
+
+1.16.0
+
+22.07.2013
+
+1.16.0
+
+18.07.2013
+
+1.15.0
+
+13.05.2013
+
+1.14.2
+1.14.1
+
+19.08.2013
+16.08.2012
+
+Bugfix - in response to the command 0x00011 TrayInfo the value of the parameters Bugfix - Bei der Antwort auf das Kommando 0x00011 TrayInfo wurde beim
+TraySide was 8002 instead of 8000 sent from the controller when the tray is not in Parameter TraySide der anstatt 8000 der Wert 8002 von der Steuerung gesendet,
+the shuttle.
+wenn das Tablar sich nicht mehr im Shuttle befand.
+System messages can be set via PPOVar - for test purposes
+Systemmeldungen können über PPOVar gesetzt werden - zu Testzwecken
+Bugfix - all commands
+Bugfix - Alle Kommandos
+When the Logicontrol 200 Server was enable, the control do not answer to
+Wenn ein Logicontrol 200 Server freigeschaltet war, antwortet die Steuerung nicht
+commands with 0x000yFFF8.
+mit dem Kommando mit 0x000yFFF8
+x = Number of the commands
+y = Nummer des Befehls
+Bugfix - command 0x0003 DriveTray
+Bugfix - Kommando 0x0003 DriveTray
+In the dual function pointer error with the PPG version 4.0.0.1964 was found when Bei der Doppelfunktion wurde ein Pointer-Fehler mit der PPG Version 4.0.0.1964
+the parameters TrayLift and TrayLower TrayUpper or were not present in the tray festgestellt, wenn die Parameter TrayLift und TrayLower oder TrayUpper nicht in
+table.
+der Tablartabelle vorhanden waren.
+When the Logicontrol 200 Server or Client is enable, the control answer to
+Wenn ein Logicontrol 200 Server oder Client freigeschaltet ist, antwortet die
+commands with 0x000yFFF8.
+Steuerung auf die Kommandos mit 0x000yFFF8
+y = Number of the commands
+x = Nummer des Befehls
+Error in description of Command 0x0011 TrayInfo corrected.
+Fehler in der Beschreibung des Kommandos 0x0011 TrayInfo korrigiert.
+Error in description of Command 0x0001 GetVersion corrected.
+Fehler in der Beschreibung des Kommandos 0x0001 GetVersion korrigiert.
+
+1.14.0
+
+20.06.2012
+
+Command 0x000F Standby is aviable in the VCM.
+
+Das Kommando 0x000F Standby ist nun beim VCM verfügbar.
+
+1.14.0
+
+16.05.2012
+
+1.14.0
+
+15.05.2012
+
+Bugfix - Command 0x0011 TrayInfo
+The parameter TrayHostID was partially transmitted incorrectly.
+Documention accommodated.
+
+Bugfix - Kommando 0x0011 TrayInfo
+Der Parameter TrayHostID wurde teilweise falsch übermittelt.
+Texte angepasst
+
+1.14.0
+
+11.05.2012
+
+New command 0x0017 (MoveDoor) is available with the following functions:
+1st open automatic sliding door
+2nd close automatic sliding door
+
+Neues Kommando 0x0017 (MoveDoor) im VCM mit folgenden Funktionen:
+1. automatische Schiebetür öffnen
+2. automatische Schiebetür schließen
+
+R. Wöhrle
+
+1.13.1
+
+09.05.2012
+
+Documention accommodated.
+
+Texte angepasst
+
+K.-H. Jungen
+
+Created from PD Controls
+
+24.03.2017
+
+R. Wöhrle
+
+K.-H. Jungen
+R. Wöhrle
+K.-H. Jungen
+
+K.-H. Jungen
+
+K.-H. Jungen
+K.-H. Jungen
+J. Hartmann
+R. Wöhrle
+K.-H. Jungen
+A. Ury
+
+Page 6 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+1.13.0
+
+14.03.2012
+
+The command 0x0003 (DriveTray) contains two new answers.
+0x00030010 (16) = TrayLower and TrayLift are both valid and have the same
+number
+0x00030011 (17) = TrayUpper und TrayLift are both valid and have the same
+number.
+
+1.12.0
+
+02.09.2011
+
+The status of the parameter "ActiceHI" was not correct by the answer of the
+command 0x0002 "GetDoorStatus". The problem is fixed.
+Company logo replaced.
+
+1.11.0
+
+21.07.2010
+
+The parameters TrayHeight and TraySegment of the command 0x11 (TrayInfo)
+were written with a wrong value. This problem is solved.
+
+1.10.0
+
+11.12.2009
+
+In the command 0x0002 GetDoorStatus the parameter ActiveHI will be set with the Beim Kommando 0x0002 GetDoorStatus wird nun der Parameter ActiveHI mit der
+HI of the acces opening, wich fix a tray in the fingerhold position.
+ID der Bedienöffnung gesetzt, in der sich ein Tablar im Fingerhold befindet.
+
+K.-H. Jungen
+
+1.10.0
+
+10.12.2009
+
+For the command 0x0002 (GetDoorStatus) the discriptions of the parameters
+MachineBusy, ActiveHI und OpeningBusy are revised.
+
+D. Weinheimer
+K.-H. Jungen
+J.Hartmann
+
+1.10.0
+
+09.12.2009
+
+Im Kommando 0x0002 (GetDoorStatus) gibt es einen Parameter AutomaticMode
+The command 0x0002 (GetDoorStatus) includes a new parameter AutomaticMode
+W634. Hat er den gültigen Wert 1, dann befindet sich das HMI im automatischen
+W634. IF the HMI is in the automatic mode, this parameter has the valid value 1.
+Betrieb.
+
+1.10.0
+
+07.12.2009
+
+By the Hostmode = 3 the following points are changed:
+1st the software answer by the command 0x0001 GetVersion with 0xFFFB.
+2nd in the semiauto mode the software answer with 0xFFFB, if the drive mask is
+active.
+
+1.10.0
+
+24.11.2009
+
+Button3 and Button4 in Commands 0x0002 (GetDoorStatus), 0x000D (GetButtons) Button3 und Button4 in den Kommandos 0x0002 (GetDoorStatus), 0x000D
+and 0x000C (GetInputText) implemented.
+(GetButtons) und 0x000C (GetInputText) implementiert
+
+17.11.2009
+
+New command 0x0016 (SetHIMandLamps) is available with the following 5
+functions:
+1st Displaying of 80 digits infotext.
+2nd Default values of the input-text
+3rd Displaying of the data fields and the titles
+4. Switching the lamps for the host on, off and flashing in the OP0.
+5. Switching the position- and depth-lamps
+
+Neues Kommando 0x0016 (SetHIMandLamps) mit folgenden fünf Funktionen 1.
+Anzeige des 80stelligen Infotextes im Hostmenü. 2. Voreinstellung des Input-Text
+im Hostmenü 3. Anzeige der Datenfelder und Überschriften im Hostmenü 4.
+K.-H. Jungen
+Schaltet die Lampe für den Host auf Ein, Aus oder Blinken 5. Schaltet die Positionsund Tiefenanzeige
+
+16.11.2009
+
+Bugfix
+It could be hapen by the double function, the parameter "CurLevel"
+(DB904.DBD622) and "CurTray" (DB904.DBD116) change to invalid zero,I the 2nd
+tray will drive behind the closed shutter door.
+This problem is solved.
+
+Bugfix Bei der Doppelfunktion konnte es vorkommen, das die Parameter "CurLevel"
+(DB904.DBD622) und "CurTray" (DB904.DBD116) bei der Bereitstellung des 2.
+K.-H. Jungen
+Tablares hinter der geschlossenen Hubtür einmalig den gültigen Wert Null hatte.
+Das Problem ist behoben.
+
+1.10.0
+
+1.10.0
+
+Created from PD Controls
+
+24.03.2017
+
+Beim Kommando 0x0003 (DriveTray) gibt 2 neuen Antworten. 0x00030010 (16) =
+TrayLower und TrayLift sind beide gültig,und haben die gleiche Nummer
+K.-H. Jungen
+0x00030011 (17) = TrayUpperr und TrayLift sind beide gültig,und haben die gleiche
+Nummer
+Der Status des Parameter "ActiceHI" wurde bei der Antwort auf das Kommando
+0x0002 "GetDoorStatus" nicht korrekt gesetzt´ Das Problem ist behoben. Das
+Firmenlogo wurde ausgetauscht
+Die Parameter TrayHeight und TraySegment des Kommandos 0x11 (TrayInfo)
+wurden falsch beschrieben.
+Das Problem ist behoben.
+
+Für das Kommando 0x0002 (GetDoorStatus) wurden die Beschreibungen der
+Parameter MachineBusy, ActiveHI und OpeningBusy wurden überarbeitet
+
+K.-H. Jungen
+
+K.-H. Jungen
+J. Hartmann
+
+K.-H. Jungen
+
+Bei der Betriebsart Hostmode = 3 wurden folgende Änderungen vorgenommen: 1.
+Auf das Kommando 0x0001 GetVersion antwortet die Software mit einem 0xFFFB.
+K.-H. Jungen
+2. Im halbautomatischen Betrieb antwortet die Software mit einem 0xFFFB, wenn
+die Fahrmaske aktiv ist.
+J.Hartmann
+
+Page 7 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+The answer to the command 0x0003 (DriveTray) is 0x00030012 (18) = TrayLower or
+Beim Kommando 0x0003 (DriveTray) wird nun als Antwort 0x00030012 (18) =
+0x00030013 (19) = TrayUpper, if the tray has been requested from a other access
+TayLower oder 0x00030013 (19) = TrayUpper, wenn das Tablar bereits von andere
+opening.
+Bedienöffnung angefordert wurde. Die Antwort wird nicht mehr generiert, wenn
+The answer will not generate again, if the tray
+K.-H. Jungen
+das Tablar 1. in der entsprechenden Öffnung angekommen ist und das TrayPosFlag
+- is standing correctly in the access opening and the TrayPosFlag in the command
+im Kommando 0x0002 (GetDoorStatus) gesetzt ist. 2. wieder auf einen Lagerwinkel
+0x0002 (GetDoorStatus) is true.
+eingelagert wurde.
+- and standing correctly on the shelf after restoring
+It's possible to do a transfer with a change of the access level. The multi tray
+Der Tablartransfer ist nun mit einem Ebenewechsel möglich, wenn in der
+K.-H. Jungen
+presentation and ergonomics don't avaible in the starting.
+Startöffnung keine Doppelfunktion oder Ergonomie aktiviert ist.
+
+1.10.0
+
+16.11.2009
+
+1.10.0
+
+27.10.2009
+
+1.9.0
+
+21.04.2009
+
+Better description of the successful answer of the commands
+
+Die Beschreibung der erfolgreichen Antworten der Kommandos wurde
+überarbeitet.
+
+K.-H. Jungen
+
+1.9.0
+
+19.03.2009
+
+The commands, wich are shifts to the automatic mode automatically, see a notice.
+
+Bei den Kommandos, bei den in automatisch in den Automatikbetrieb
+umgeschaltet wird, wurde mit einem Hinweis ergänzt.
+
+K.-H. Jungen
+
+1.8.0
+
+04.02.2009
+
+The list of reserved characters for CGI was increased.
+
+Die Liste der im CGI nicht zulässigen Zeichen wurde erweitert.
+
+K.-H. Jungen
+
+1.8.0
+
+17.12.2008
+
+In the command 0x0008 (GetMachineInfo) the parameter NumTrays (DW142)
+wasn’t supported. The problem is solved now.
+
+Beim Kommando 0x0008 (GetMachineInfo) wurde der Parameter NumTrays
+(DW142) nicht beschrieben. Das Problem ist behoben.
+
+K.-H. Jungen
+
+1.8.0
+
+09.12.2008
+
+With the CMD 0x000B (SetDataText) the 4 datafields from the HMI are displaying
+adaptive. The titles aren’t accommodated. All fields are delimite to max. 12 digits.
+
+Mit dem CMD 0x000B (SetDataText) werden die 4 Datenfelder vom HMI adaptiv
+angezeigt. Die Titel werden nicht angepasst. Alle Felder bleiben auf max. 12 Stellen G. Etzold
+begrenzt.
+
+09.12.2008
+
+The mode of the host can be change in the menu 1.4.4 with the parameter 400.1.
+400.1 UPD for Host = OFF (factory-made)
+The communicating will be done with the CGI – interface over Port 81
+400.1 UPD for Host = ON
+The communicating will be done with the UDP – interface over Port 2003
+IMPORTANT NOTICE
+If the UPD-interface is enable, the CGI-interface of the host is barred. The C3000
+answer of all CGI-commands with 0xFFF8 (no CGI-interface available).
+If the CGI- interface is enable, the UPD-interface of the host is barred. The C3000
+answer of all UPD-commands with NAK.
+
+Im Menü 1.4.4 kann die Betriebsart des Host mit dem Parameter 400.1 eingestellt
+werden. 400.1 UPD for Host = OFF (Werkseinstellung) Die Hostkommunikation
+erfolgt mit CGI – Schnittstelle über Port 81 400.1 UPD for Host = ON Die
+Hostkommunikation erfolgt mit UDP – Schnittstelle mit T3- Telegramme über Port
+2003 WICHTIGER HINWEIS Wenn die UPD-Schnittstelle aktiviert ist, dann ist die CGIS. Fröhlich
+Schnittstelle für den Host verriegelt. Die C3000 antwortet auf alle CGI-Kommandos
+mit 0xFFF8 (keine CGI-Schnittstelle verfügbar).
+Wenn die CGI-Schnittstelle aktiviert ist, dann ist die UPD-Schnittstelle für den Host
+verriegelt. Die C3000 antwortet auf alle UPD-Kommandos mit NAK.
+
+20.11.2008
+
+Command 0x0015 TrayTransfer included new parameter “TrayLower, LevelLower,
+TrayUpper, LevelUpper”. If destination is not free, then command will be denied
+- RestoreTray with TRAY invalid and LEVEL=FFFFFFFFHex all trays are restore from
+access opening (clear opening)
+GetDoorStatus: OUT parameter modified, resp. new ones added (CurTrayLift,
+ActiveHI, OpeningBusy, CurLevel, CurLevelLower, CurLevelUpper)
+
+CMD "0x0015" TrayTransfer wurde mit den Parameter TrayLower, LevelLower,
+TrayUpper, LevelUpper erweitert. Wenn Zielebene nicht frei, wird Kommando
+abgelehnt. - RestoreTray mit TRAY ungültig und LEVEL FFFFFFFFHex lagert alle
+Tablare aus der Öffnung zurück (Öffnung leerräumen) - GetDoorStatus: OUTParameter überarbeitet, bzw. neue eingebunden (CurTrayLift, ActiveHI,
+OpeningBusy, CurLevel, CurLevelLower, CurLevelUpper)
+
+1.8.0
+
+1.8.0
+
+Created from PD Controls
+
+24.03.2017
+
+D.Weinheimer
+
+Page 8 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+
+Beschreibung
+
+Name
+
+1.7.5
+
+06.10.2008
+
+The C3000 answer by the commands 0x0003 (DriveTray), 0x0004 (RestoreTray) and Bei den Kommados 0x0003 (DriveTray), 0x0004 (RestoreTray) und 0x0015
+0x0015 (TrayTransfer) with the return value 0xFFF9 (65529), if the access opening (TrayTransfer) anwortet die C3000 mit dem Rückgabewert 0xFFF9 (65529), wenn K.-H. Jungen
+is accomplishing a drive command or a drive command is cached.
+die Öffnung gerade einen Fahrbefehl ausführt oder einen Fahrbefehl gepuffert hat.
+
+1.7.4
+
+08.09.2008
+
+CMD = 0x0011 (TrayInfo) enhanced.
+
+CMD 0x0011 (TrayInfo) erweitert
+
+1.7.3
+
+25.08.2008
+
+Command. 0x0007 AddTray has new return value 0x70000D (13) other tray in
+opening.
+
+Kommado 0x0007 „AddTray“ liefert weiteren Rückgabewert 0x70000D (13) Tablar
+K.-H. Jungen
+in Öffnung
+
+1.7.2
+1.7.1
+
+14.08.2008
+
+Documention accommodated,
+
+Texte angepasst.
+
+K.-H. Jungen
+
+28.04.2008
+
+New command 0x0015 TrayTransfer added.
+
+Neues Kommando 0x0015 „TrayTransfer“ ist verfügbar.
+
+K.-H. Jungen
+
+1.7.0
+
+05.03.2008
+17.01.2008
+
+Command 0x0007 AddTray is availably
+Returncodes of CMD DriveTray corrected in this manual
+
+1.6.2
+1.6.1
+
+01.04.2008
+12.03.2008
+
+Documention accommodated.
+Documention accommodated.
+
+Texte angepasst
+Texte angepasst
+
+S. Fröhlich
+K.-H. Jungen
+
+1.6.0
+
+08.12.2007
+
+CMD = 0x0011 (TrayInfo) completed,
+CMD = 0x0013 (StorageStatistics) added,
+CMD = 0x0014 (StorageCompression) added.
+
+CMD = 0x0011 (TrayInfo) ergänzt,
+Neues Kommando CMD = 0x0013 (StorageStatistics),
+Neues Kommando CMD = 0x0014 (StorageCompression)
+
+S. Fröhlich
+K.-H. Jungen
+
+1.5.0
+
+06.11.2007
+
+HostButtons also available in CMD = 0x0002 (GetDoorStatus). Corrected Return
+Values of “GetDoorStatus” and “RestoreTray”.
+
+HostButtons nun auch verfügbar in CMD = 0x0002 (GetDoorStatus). Korrekturen
+Return Values bei “GetDoorStatus” und “RestoreTray
+
+J. Hartmann
+K.-H. Jungen
+
+1.4.0
+
+10.07.2007
+
+FireAlarm added
+Robot access added in “DriveTray”, “RestoreTray” and “GetDoorStatus”
+
+Brandalarm hinzugefügt.
+Roboter-Zugriff in “DriveTray”, “RestoreTray” und “GetDoorStatus” hinzugefügt
+
+R. Jaspers
+
+1.4.0
+
+06.07.2007
+
+1.3.9
+1.3.7
+
+06.06.2007
+11.05.2007
+
+1.3.6
+
+08.05.2007
+
+Abbruch-Taste hinzugefügt.
+Beschreibung der unzulässigen Zeichen in URL
+Neuer Befehl 0x00010 SetPosLamp
+Beschreibung der CGI-Befehle hinzugefügt.
+Telegramme für T3-Converter hinzugefügt.
+Globale Returncodes hinzugefügt.
+
+1.3.5
+1.3.4
+
+05.03.2007
+27.02.2007
+
+1.3.3
+
+02.02.2007
+
+1.3.2
+1.3.1
+
+04.12.2006
+20.10.2006
+
+1.3.0
+
+12.07.2006
+
+1.2.0
+
+06.07.2006
+
+Abort-Button added
+Desciption of reserved characters in URL.
+New command 0x00010 SetPosLamp.
+Description of the CGI commands added.
+Telegrams for T3-Converter added
+Global Returncodes added.
+Telegram for Standby added.
+Returncodes corrected.
+Telegram “DriveTray” : Returncode 0x0003FFFF changed to 0x0003FFFE.
+Global Returncode for unit in SERVICE = 0x000xFFFF.
+Telegram “HostLamp” added.
+Documentation for special testsoftware
+Telegram "GetButtons" corrected
+Telegram "GetDoorStatus" extended for double access opening.
+Parameter AO (access opening) is replaced by HI (host-ID), because Powerpick
+needs a unique number
+Telegrams for Double access opening added.
+
+Created from PD Controls
+
+Kommando 0x0007 „AddTray“ ist verfügbar.
+Rückgabewerte des Kommandos „DriveTray“ in dieser Beschreibung korrigiert
+
+24.03.2017
+
+Telegramm für Standby hinzugefügt.
+
+Returncodes berichtigt
+Telegramm “DriveTray”: Returncode 0x0003FFFF geändert in 0x0003FFFE.
+Globaler Returncode für Maschine in SERVICE = 0x000xFFFF
+Telegramm “HostLamp” hinzugefügt.
+Dokumentation der speziellen Testsoftware
+Telegramm "GetButtons" korrigiert.
+Telegramm "GetDoorStatus" erweitert für Doppel-Bedienöffnung.
+Parameter AO (access opening = Bedienöffnung) wird durch HI (Host-ID) ersetzt,
+weil Powerpick eine eigene Zahl benötigt.
+Telegramme für Doppel-Entnahme hinzugefügt.
+
+J. Hartmann
+
+K.-H. Jungen
+J. Hartmann
+
+J. Hartmann
+K.-H. Jungen
+J. Hartmann
+J. Hartmann
+J. Hartmann
+J. Hartmann
+S. Fröhlich
+J. Hartmann
+R. Jaspers
+J. Hartmann
+S. Fröhlich
+J. Hartmann
+
+Page 9 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+History
+Version Date / Datum Description
+1.1.0
+
+14.06.2006
+
+Beschreibung
+
+Übersetzung einiger Texte ins Deutsche; Fort-führung in englischer Sprache wegen
+G. Neu
+FastPick-Programmierung.
+Dr. A Maiwald
+E. Morgenstern
+R. Jaspers
+J. Hartmann
+A. Jamalian
+J. Hartmann
+
+1.0.0
+
+08.03.2006
+
+This document should be german too.
+
+Das Dokument wird auf deutsch weitergeführt
+Anpassungen/Ergänzungen für erste Umsetzung
+
+0.2.0
+0.1.0
+
+13.06.2005
+25.05.2005
+
+Revision A
+Proposal
+
+Revision A
+Vorschlag
+
+Created from PD Controls
+
+Name
+
+Translation of some text in german; continue in english language because
+programming FastPick, etc.
+
+24.03.2017
+
+Page 10 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+Overview
+The HOST-interface enables an external computer to perform the following activities with a
+kardex remstar - unit:
+Define the status of a product
+Read unit-internal tables
+Control a machine
+Units that are equipped with a control C3000 can be connected to Ethernet networks with
+10/100MBit. They use the basic TCP/IP protocol.
+CGI (Common Gateway Interface) is used as the/a? data protocol (see RFC3875).
+
+CGI (Common Gateway Interface)
+5 CGI-commands are already implemented in the web server of control C3000:
+readVal.exe
+writeVal.exe
+setValues.exe
+OrderValues.exe
+ReadFile.exe
+These purpose of these CGI-commands is to read and write values in the control. All CGIcommands that are used with C3000 are based on the GET-method of the HTTP-protocol. The
+values in the control are identified by “tags“.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 11 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+TAG description
+The purpose of a ”tag“ is to define a variable in the control. The syntax of a “tag“ is as follows:
+PDP,,Address,Format
+PDP,,:
+Address:
+
+a prefix that must be defined in this manner
+address of the variable in the control
+
+Format: format of the value in the tag
+
+Normally, the host interface works only with DB904. The following formats d, u or x/X are
+recommended for numeric values. For strings, you must use format n, format s does not work!
+
+Examples:
+PDP,,M30.5,b
+PDP,,DB904.DBW100,d
+PDP,,DB904.DBDW100,X
+PDP,,DB904.DBB154,n
+
+Created from PD Controls
+
+Bit 5 in marker byte 30 as a binary value (0/1)
+Word 100 in DB904 as a decimal figure with a sign
+Word 100 in DB904 as a hexadecimal figure
+Step7-string in DB904 as of byte 154
+
+24.03.2017
+
+Page 12 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+readVal
+readVal is used to read an individual variable The syntax is as follows:
+
+http://machine/cgi-bin/readVal.exe?TAG
+machine:
+/cgi-bin/readVal.exe:
+?:
+TAG:
+
+IP-address of the unit or allocated name
+CGI command
+separation between CGI command and parameters
+Tag for the value to be read
+(see chapter TAG description)
+
+The feedback contains the value of the specified variable:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+xxx
+y:
+xxx:
+
+length (number of characters) of the current value
+the current value
+
+[0x0A] means the sign for LineFeed (Ctrl-J)
+Example
+From the control with the IP-address 172.30.7.1 , the value of DoubleWord 116 (32Bit) from
+DB904 is read. The presentation of the value is decimal (without sign). The value in this
+example is 341.
+http://172.30.7.1/cgi-bin/readVal.exe?PDP,,DB904.DBD116,u
+The feedback message in the HTTP-protocol is
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length:3[0x0A]
+[0x0A]
+341
+
+Created from PD Controls
+
+24.03.2017
+
+Page 13 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+writeVal
+writeVal is used to write a single variable. The syntax is as follows:
+
+http://machine/cgi-bin/writeVal.exe?TAG+xxx
+machine:
+/cgi-bin/writeVal.exe:
+?:
+TAG:
++:
+xxx:
+
+IP-address of the unit or allocated name
+CGI-command
+Separation between CGI command and parameters
+Variable tag, to be written
+Separation between parameter and value
+Value to be written
+(format of the value is defined in the tag)
+
+As confirmation, the value responds with the written value:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+xxx
+y:
+xxx:
+
+length (number of characters) of the transmitted value
+written value
+
+Example:
+In the DB904 of the control with the following IP-address 172.30.7.1, the value 23 is written into
+word 100 (16Bit).
+http://172.30.7.1/cgi-bin/writeVal.exe?PDP,,DB904.DBW100,u+23
+The feedback is as follows:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length:2[0x0A]
+[0x0A]
+23
+
+Created from PD Controls
+
+24.03.2017
+
+Page 14 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+setValues
+setValues is used to write more than one variable with one command. The syntax is as follows:
+http://machine/cgi-bin/setValues.exe?TAG1=VALUE1&TAG2=VALUE2...
+machine:
+/cgi-bin/setValues.exe:
+?:
+TAGx:
+=:
+VALUEx:
+&:
+
+IP-address of the unit or allocated name
+CGI-command
+Separation between CGI command and parameters
+Variable tag, to be written
+Separation between tag and value
+Value to be written, the format of the value was
+specified in the tag
+Separation between parameters
+
+The feedback here is only „Done“, the individual written values are not listed in the response:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: 4[0x0A]
+[0x0A]
+Done[0x0A]
+Example:
+This command writes new values into the following variables:
+Word114 (16Bit), DoubleWord 116 (32Bit) und Word 120 (16Bit) von DB904.
+http://172.30.7.1/cgi-bin/setValues.exe?
+PDP,,DB904.DBW114,u=123&
+PDP,,DB904.DBD116,u=6352904&
+PDP,,DB904.DBW120,d=-34
+The response is:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length: 4[0x0A]
+[0x0A]
+Done[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 15 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+OrderValues
+orderValues is used if the reading of more than one variable is required. The functionality
+allows the definition of a list of variable to be read. Only the list of variables is defined,
+however, they are not read immediately. To read them, command readFile must be used (see
+next chapter).
+The syntax is as follows:
+http://machine/cgi-bin/OrderValues.exe?listname+dummy+ssss+TAG1+TAG2+...
+machine:
+/cgi-bin/OrderValues.exe:
+?:
+listname:
+
++:
+dummy:
+
+ssss:
+
+TAGx:
+
+IP-address of the unit or allocated name
+CGI-command
+Separation between CGI command and parameters
+Name of the list with the variables that are requested
+This name is used to read the variables or to re-write the
+list. It is possible to store more than one list at the same
+time on the web server. The actual figure depends on the
+storage space that was allocated to the web server.
+With a new start of the control, all lists are deleted.
+Separation between parameters
+Dummy parameter that is not being used
+It must be contained in the request, however, i.e. the
+word „dummy“ must be written in the request
+Storage space that is required to save the defined list of
+variables. The response is the list of variables with the
+current values. See readFile.exe. For this reason, the
+defined buffer size must be large enough for the entire
+list. The size is defined in byte. The set standard buffer
+size is 2000 byte. It is possible to configure a larger
+buffer
+Variables which are to be accessed.
+
+The feedback is as follows:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: 5[0x0A]
+[0x0A]
+Done.[0x0A]
+This means only that the command was correctly received, not that the syntax of the tags is
+correct.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 16 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Example
+A list of variable named "DoorStat". It contains 3 tags that refer to Word 114 (16Bit),
+DoubleWord 116 (32Bit) and Word 120 (16Bit) of DB 904.
+http://172.30.7.1/cgi-bin/OrderValues.exe?DoorStat+dummy+1000+
+PDP,,DB904.DBW114,u+
+PDP,,DB904.DBD116,u+
+PDP,,DB904.DBW120,d
+The response is:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length: 5[0x0A]
+[0x0A]
+Done.[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 17 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+ReadFile
+ReadFile is used to read the variables that have been defined using command OrderValue. The
+function sends the list of tags with its current values back. The syntax is as follows:
+http://machine/cgi-bin/ReadFile.exe?Listname
+machine:
+/cgi-bin/readfile.exe:
+?:
+Listname:
+
+IP-address of the unit or allocated name
+CGI-command
+Separation between CGI command and parameters
+Name of the list of variables previously requested with
+„OrderValue”
+
+The feedback message contains all tags and their current values:
+HTTP/1.0 200 OK.[0x0A]
+Content-Typecontent/unknown[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+TAG1=VALUE1[0x0A]
+TAG2=VALUE2[0x0A]
+...
+y:
+VALUEx:
+
+Length (number of characters) of the response
+Current values of the variable defined in the tag
+
+Example
+The list is read which was created in section “OrderValues”. The name of the list is therefore
+“DoorStat”.
+http://172.30.7.1/cgi-bin/ReadFile.exe?DoorStat
+Response:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: content/unknown[0x0A]
+Content-Length: 69[0x0A]
+[0x0A]
+PDP,,DB904.DBW114,u=1[0x0A]
+PDP,,DB904.DBD116,u=1234[0x0A]
+PDP,,DB904.DBW120,d=1[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 18 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Invalid characters
+Some characters are not allowed to be used in URLs; as a consequence they must not be used
+in CGI-enquiries either. These characters must be transmitted in a special format, i.e. instead of
+the characters, its ASCII-Code in hexadecimal form, with prefixed %-character must be sent.
+Below is a list of invalid characters and their special formats:
+
+Control characters (%00 to %1F (ASCII 0 to 31) are not allowed to be used either, even if they are
+in a special format.
+
+This information is based on the definitions in RFC2396.
+Extract from RFC2396
+
+Many URI contain components that are made up of/ are restricted by certain special characters.
+These characters are defined as “reserved“ (invalid) because their purpose within the URIcomponents is restricted to the reserved purpose. If the data of a URI-component conflict with
+the reserved purpose, these data must be transferred into a different format before creating the
+URI.
+
+invalid = ";" | "/" | "?" | ":" | "@" | "&" | "=" | "+" | "$" | ","…
+The above “reserved” syntax category refers to those characters that are permitted within a
+URI, but that may not be allowed within a certain component of the generic URI syntax; these
+are used as “delimiters” of the components described in section 3.
+Characters in a "reserved" syntax are not permitted in all contexts. The actually invalid string of
+characters within a URI-component is defined by means of this component. In general, a
+character is invalid if the semantics of the URI changes if the character is replaced by its
+transmission US-ASCII encoding
+
+Created from PD Controls
+
+24.03.2017
+
+Page 19 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Communication process
+The complex commands from the host to the control are a combination of the CGI-commands
+that have been described in the previous sections. To be able to send a unit command, several
+variables must be defined in the control. Also, a defined time schedule must be adhered to.
+There is a variable named CMD; this variable contains the command code. It defines what the
+control is supposed to do. The variable is initialised with zero. The control always waits until the
+value changes (larger than 0), and then starts to execute a command based on this value. After
+execution of the command, the control sets the value back to 0. The host must now check if the
+value of the CMD-variable is set to 0; once it is set to 0, the host can define it to the required
+command code. The host then has to wait until the value is 0 again (this means that the
+execution of the command is completed).
+There is a variable named RET, this variable contains the result of the executed command. The
+code is valid only if the command was executed, i.e. if the CMD-variable has the value 0. The
+interpretation of the return value depends on the executed command. The RET –value is
+initialised with 0. The return value consists of a DoubleWord (32Bit); here, the higher-value
+word (16Bit) corresponds to the CMD-value, and the lower-value word (16Bit) corresponds to
+the status of the executed command.
+Every command can have a sequence of variables as its IN/OUT parameters. With every
+variable (except for strings) the bit (MSB) with the highest value is of special significance. It
+signalises the validity of this variable in the command. If the MSB of a variable is set to 1, it
+means that the contents of this variable are valid. This applies to IN and OUT parameters. If INparameters are identified as invalid (MSB=0), the control uses a standard value for this variable.
+If OUT-parameters are identified as invalid (MSB=0), these parameters were not written by the
+control, i.e. they are not defined in this version of the host interface. By using this protocol it is
+possible to avoid mistakes that might arise to the incompatibility of different host and control
+versions.
+Every parameter is meant to be used either for an IN or an OUT; it cannot be used for Ins and
+OUTs at the same time. IN means that the parameter is defined by the host and read by the
+control. OUT-parameter means that the parameter is written by the control and read by the
+host. Only variable CMD is written by the control and by the host.
+The control supports the connection with one host. As it is not possible to block the connecting
+of several hosts, the programming personnel must ensure that only one host communicates
+with one control at any one time.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 20 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Time flow chart
+
+The handling of the IN-/OUT-parameters is only in one direction, ie the IN-parameter is defined
+only be the host, and the OUT- parameter is defined only by the control. The handling of the
+command (CMD) is bi-directional, i.e. both sides write the variable CMD. The host always
+defines the CMD- value as higher than 0, in which case the IN-parameter must be valid. The
+control defines this CMD-value back to 0. After this process, the OUT-parameters are valid.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 21 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 22 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Übersicht
+Durch die HOST-Schnittstelle ist ein externer Computer in der Lage, mit einem kardex remstar - Gerät
+folgendes durchzuführen:
+den Status der Produkt festzustellen
+interne Tabellen der Gerät zu lesen
+die Gerät zu steuern
+Geräte, die mit einer C3000 Steuerung ausgestattet sind, können an Ethernet-Netzwerke mit 10/100MBit
+angeschlossen werden. Sie benutzen das Basis-Protokoll TCP/IP.
+Als Daten-Protokoll wird CGI (Common Gateway Interface) verwendet (siehe RFC3875).
+
+CGI (Common Gateway Interface)
+Im Web-Server der C3000-Steuerung sind bereits 5 CGI-Befehle implementiert:
+readVal.exe
+writeVal.exe
+setValues.exe
+OrderValues.exe
+ReadFile.exe
+Diese CGI-Befehle sind dafür vorgesehen, Werte der Steuerung zu lesen und zu schreiben. Alle verwendeten
+CGI-Befehle basieren auf der GET-Methode des HTTP-Protokolls. Die Werte in der Steuerung werden durch
+„Tags“ identifiziert.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 23 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+TAG-Beschreibung
+Ein Tag dient dazu, eine Variable in der Steuerung zu definieren. Die Syntax lautet wie folgt:
+
+PDP,,Address,Format
+PDP,,:
+Address:
+
+Ein Präfix, das immer so angegeben werden muss.
+Adresse der Variablen in der Steuerung
+
+Format: Format des Werts im Tag
+
+Normalerweise arbeitet die Host-Schnittstelle nur mit DB904. Die Formate d, u oder x/X werden für
+numerische Werte empfohlen.
+Für Strings/Zeichenketten muss das Format n verwendet werden, das Format s funktioniert nicht!
+Beispiele:
+PDP,,M30.5,b
+PDP,,DB904.DBW100,d
+PDP,,DB904.DBDW100,X
+PDP,,DB904.DBB154,n
+
+Created from PD Controls
+
+Bit 5 in MerkerByte 30 als binärer Wert (0/1)
+Wort 100 in DB904 als Dezimalzahl mit Vorzeichen
+Wort 100 in DB904 als Hexadezimalzahl
+Step7-Zeichenkette in DB904 ab Byte 154
+
+24.03.2017
+
+Page 24 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+readVal
+readVal wird verwendet, um eine einzelne Variable zu lesen. Die Syntax lautet wie folgt:
+
+http://machine/cgi-bin/readVal.exe?TAG
+machine:
+/cgi-bin/readVal.exe:
+?:
+Parametern
+TAG:
+
+Die IP-Adresse des Gerätes oder der zugewiesene Name
+der CGI Befehl
+Trennung zwischen dem CGI Befehl und den
+Tag für den zu lesenden Wert
+(siehe Kapitel TAG Beschreibung)
+
+Die Rückmeldung enthält den Wert der spezifizierten Variablen:
+
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+xxx
+y:
+xxx:
+
+Länge (Anzahl der Zeichen) des aktuellen Werts
+ist der aktuelle Wert
+
+[0x0A] bedeutet das Zeichen für LineFeed (Ctrl-J)
+Beispiel
+Von der Steuerung mit der IP-Adresse 172.30.7.1 wird der Wert des Doppelwortes 116 (32Bit) aus DB904
+gelesen. Die Darstellung des Wertes ist dezimal ohne Vorzeichen. Der Wert in diesem Beispiel ist 341.
+http://172.30.7.1/cgi-bin/readVal.exe?PDP,,DB904.DBD116,u
+Die Rückmeldung im HTTP-Protokoll ist:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length:3[0x0A]
+[0x0A]
+341
+
+Created from PD Controls
+
+24.03.2017
+
+Page 25 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+writeVal
+writeVal wird verwendet, um eine einzelne Variable zu schreiben. Die Syntax lautet wie folgt:
+
+http://machine/cgi-bin/writeVal.exe?TAG+xxx
+machine:
+/cgi-bin/writeVal.exe:
+?:
+TAG:
++:
+xxx:
+
+Die IP-Adresse des Gerätes oder der zugewiesene Name
+der CGI-Befehl
+Trennung zwischen dem CGI-Befehl und den
+Parametern
+Variabler Tag, der zu schreiben ist
+Trennung zwischen Parameter und Wert
+der zu schreibender Wert
+(das Format des Werts wird im Tag angegeben)
+
+Als Bestätigung antwortet die Steuerung mit dem geschriebenen Wert:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+xxx
+y:
+xxx:
+
+Länge (Anzahl der Zeichen) des übermittelten Werts
+der geschriebene Wert
+
+Beispiel:
+In den DB904 der Steuerung mit der IP-Adresse 172.30.7.1 wird in des Wort 100 (16Bit) der Wert 23
+geschrieben.
+http://172.30.7.1/cgi-bin/writeVal.exe?PDP,,DB904.DBW100,u+23
+Die Rückmeldung lautet:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length:2[0x0A]
+[0x0A]
+23
+
+Created from PD Controls
+
+24.03.2017
+
+Page 26 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+setValues
+setValues wird verwendet, um mehr als eine Variable mit einem Befehl zu schreiben. Die Syntax lautet wie
+folgt:
+http://machine/cgi-bin/setValues.exe?TAG1=VALUE1&TAG2=VALUE2...
+machine:
+Die IP-Adresse des Gerätes oder der zugewiesene Name
+/cgi-bin/setValues.exe:
+der CGI-Befehl
+?:
+Trennung zwischen dem CGI-Befehl und den
+Parametern
+TAGx:
+variabler Tag, der zu schreiben ist
+=:
+Trennung zwischen Tag und Wert
+VALUEx:
+der zu schreibender Wert, das Format des Werts wurde
+im Tag spezifiziert
+&:
+Trennung zwischen den Parametern
+Die Rückmeldung ist hierbei nur „Done“, die einzelnen, geschriebenen Werte werden nicht in der Antwort
+aufgeführt.:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: 4[0x0A]
+[0x0A]
+Done[0x0A]
+Beispiel:
+Dieser Befehl schreibt neue Werte in die folgenden Variablen:
+Wort 114 (16Bit), DoubleWord 116 (32Bit) und Word 120 (16Bit) von DB904.
+http://172.30.7.1/cgi-bin/setValues.exe?
+PDP,,DB904.DBW114,u=123&
+PDP,,DB904.DBD116,u=6352904&
+PDP,,DB904.DBW120,d=-34
+Die Antwort lautet:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length: 4[0x0A]
+[0x0A]
+Done[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 27 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+OrderValues
+orderValues wird verwendet, wenn das Lesen von mehr als einer Variablen erforderlich ist. Tatsächlich
+erlaubt die Funktionalität die Definition einer zu lesenden Liste von Variablen. Es wird jedoch nur die Liste
+der Variablen definiert nicht aber diese sofort gelesen. Um diese zu lesen, muss der Befehl readFile
+verwendet werden (siehe nächstes Kapitel).
+Die Syntax lautet wie folgt:
+http://machine/cgi-bin/OrderValues.exe?listname+dummy+ssss+TAG1+TAG2+...
+machine:
+/cgi-bin/OrderValues.exe:
+?:
+listname:
+
++:
+dummy:
+
+ssss:
+
+TAGx:
+
+Die IP-Adresse des Gerätes oder der zugewiesene Name
+der CGI-Befehl
+Trennung zwischen dem CGI-Befehl und den Parametern
+Name der Liste mit den Variablen, die angefordert
+werden. Dieser Name wird dann verwendet um die
+Variablen zu lesen oder um die Liste neu zu schreiben. Es
+ist möglich, gleichzeitig mehr als eine Liste im WebServer zu hinterlegen. Die mögliche Anzahl hängt vom
+Speicherplatz ab, der dem Web-Server zugewiesen
+wurde. Mit einem Neustart der Steuerung werden alle
+Listen gelöscht.
+Trennung zwischen Parametern
+ein Dummy-Parameter, der nicht verwendet wird
+Dieser muss jedoch in der Anfrage enthalten sein, also
+ist das Wort “dummy” in der Anfrage zu schreiben
+Erforderlicher Speicher, um die definierte Liste der
+Variablen zu speichern. Die Antwort ist die Liste der Variablen
+mit den aktuellen Werten. Siehe readFile.exe.
+Deswegen muss die hier angegebene Speichergröße groß
+genug sein für die gesamte Liste. Die Größe wird in Byte
+angegeben. Die als Standard eingestellte Speichergröße
+beträgt 2000 Byte. Es ist möglich, einen größeren Speicher zu
+konfigurieren.
+die Variablen, auf die zugegriffen werden sollen.
+
+Die Rückmeldung ist:
+
+HTTP/1.0 200 OK[0x0A]
+Content-Type: text/plain[0x0A]
+Content-Length: 5[0x0A]
+[0x0A]
+Done.[0x0A]
+Dies bedeutet lediglich, dass der Befehl korrekt empfangen wurde, aber nicht, dass die Syntax der Tags
+korrekt ist.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 28 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Beispiel
+Eine Variablenliste, die "DoorStat" heißt. Sie enthält 3 Tags, die sich auf Wort 114 (16Bit), DoppelWort 116
+(32Bit) und Wort 120 (16Bit) von DB 904 beziehen.
+http://172.30.7.1/cgi-bin/OrderValues.exe?DoorStat+dummy+1000+
+PDP,,DB904.DBW114,u+
+PDP,,DB904.DBD116,u+
+PDP,,DB904.DBW120,d
+Die Antwort lautet:
+HTTP/1.0 200 OK[0x0A]
+Content-Type:text/plain[0x0A]
+Content-Length: 5[0x0A]
+[0x0A]
+Done.[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 29 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+ReadFile
+ReadFile wird verwendet um die Variablen zu lesen, die mit dem Befehl OrderValue definiert wurden. Die
+Funktion sendet die Liste der Tags mit ihren aktuellen Werten zurück. Die Syntax lautet wie folgt:
+http://machine/cgi-bin/ReadFile.exe?Listname
+machine:
+Die IP-Adresse des Gerätes oder der zugewiesene Name
+/cgi-bin/readfile.exe:
+der CGI-Befehl
+?:
+Trennung zwischen dem CGI-Befehl und den Parametern
+Listname:
+Name der Variablenliste, die vorher mit „OrderValue”
+angefordert wurde
+In der Rückmeldung sind alle Tags und deren aktuellen Werte enthalten:
+HTTP/1.0 200 OK.[0x0A]
+Content-Typecontent/unknown[0x0A]
+Content-Length: y[0x0A]
+[0x0A]
+TAG1=VALUE1[0x0A]
+TAG2=VALUE2[0x0A]
+...
+y:
+VALUEx:
+
+Länge (Anzahl Zeichen) der Antwort
+der aktuelle Wert der im Tag definierten Variable
+
+Beispiel
+Es wird die Liste, die im Abschnitt OrderValues erstellt wurde, gelesen. Der Listenname lautet daher
+“DoorStat”.
+http://172.30.7.1/cgi-bin/ReadFile.exe?DoorStat
+Die Antwort:
+HTTP/1.0 200 OK[0x0A]
+Content-Type: content/unknown[0x0A]
+Content-Length: 69[0x0A]
+[0x0A]
+PDP,,DB904.DBW114,u=1[0x0A]
+PDP,,DB904.DBD116,u=1234[0x0A]
+PDP,,DB904.DBW120,d=1[0x0A]
+
+Created from PD Controls
+
+24.03.2017
+
+Page 30 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Unzulässige Zeichen
+Einige Zeichen sind in URLs nicht zulässig und folglich auch nicht in einer CGI-Anfrage. Diese Zeichen müssen
+in einem speziellen Format übermittelt werden. Das bedeutet, anstatt des Zeichens muss dessen ASCII-Code
+in Hexadezimal-Form mit einem vorangestellten %-Zeichen gesendet werden.
+Nachfolgend sind die unzulässigen Zeichen und deren spezielles Format aufgeführt:
+
+Weiterhin sind Control-Zeichen(%00 bis %1F (ASCII 0 bis 31) nicht erlaubt, auch nicht in dem speziellen Format.
+
+Diese Information basiert auf den Definitionen in RFC2396.
+Auszug aus RFC2396
+…
+Viele URI beinhalten Komponenten, die aus bestimmten Spezialzeichen bestehen bzw. durch diese
+eingeschränkt werden. Die Zeichen werden als „reserved“ (unzulässig) bezeichnet, da deren Verwendung
+innerhalb der URI-Komponente auf den reservierten Zweck beschränkt ist. Falls die Daten einer URIKomponente mit dem reservierten Zweck in Widerspruch stehen, müssen diese Daten in ein anderes Format
+übertragen werden bevor das URI erstellt wird.
+
+unzulässig = ";" | "/" | "?" | ":" | "@" | "&" | "=" | "+" | "$" | ","…
+Die obige "reserved" Syntax-Klasse bezieht sich auf diejenigen Zeichen, die innerhalb eines URI erlaubt sind,
+aber eventuell nicht innerhalb einer bestimmten Komponente der generischen URI-Syntax zulässig sind; sie
+werden als „Delimiter“ der in Abschnitt 3 beschriebenen Komponenten verwendet.
+Zeichen im "reserved" Satz sind nicht in allen Kontexten unzulässig. Der tatsächlich unzulässige Zeichensatz
+innerhalb einer beliebigen URI-Komponente wird durch diese Komponente definiert. Im Allgemeinen handelt es
+sich um ein unzulässiges Zeichen, wenn die Semantik des URI sich ändert, wenn das Zeichen durch dessen
+Übertragungs- US-ASCII- Enkodierung ersetzt wird.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 31 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Kommunikationsablauf
+Die komplexen Befehle vom Host an die Steuerung setzen sich aus den in den vorangegangen Abschnitten
+beschriebenen CGI-Befehlen zusammen. Um einen Geräte-Befehl zu senden, müssen mehrere Variable in der
+Steuerung gesetzt werden. Auch ist ein definierter, zeitlicher Ablauf einzuhalten.
+Es gibt eine Variable namens CMD, die den Befehlscode enthält. Sie definiert, was die Steuerung tun soll. Die
+Variable wird mit Null initialisiert. Die Steuerung wartet immer, bis der Wert sich ändert (größer 0 wird) und
+beginnt aufgrund dieses Wertes, einen Befehl auszuführen. Nach Ausführung des Befehls, setzt die Steuerung
+den Wert wieder auf Null zurück. Der Host muss erst prüfen, ob der Wert der CMD-Variablen auf Null steht
+und kann ihn dann auf den gewünschten Befehlscode einstellen. Dann muss der Host wieder warten bis der
+Wert auf Null ist, das bedeutet dass die Ausführung des Befehls abgeschlossen wurde.
+Es gibt eine Variable namens RET, die das Resultat der Befehlsausführung enthält. Der Code ist nur gültig,
+wenn der Befehl ausgeführt wurde, d.h. die CMD-Variable gleich 0 ist. Die Interpretierung des
+Rückgabewertes hängt von dem ausgeführten Befehl ab. Der RET Wert wird mit null initialisiert. Der
+Rückgabecode besteht aus einem DoppelWort (32Bit), wobei das höherwertige Wort (16Bit) dem CMD-Wert
+entspricht und das niederwertige Wort (16Bit) dem Status des ausgeführten Befehls.
+Jeder Befehl kann einen Satz von Variablen als Eingangs- / Ausgangs-Parametern enthalten. Bei jeder
+Variablen (außer bei Strings/Zeichenketten) hat das höchstwertige Bit (MSB) eine besondere Bedeutung. Es
+signalisiert die Gültigkeit dieser Variablen in dem Befehl. Wenn das MSB einer Variablen auf 1 gestellt ist,
+bedeutet dies, dass der Inhalt der Variablen gültig ist. Dies gilt für Eingangs- und Ausgangsparameter. Sind
+Eingangsparameter als ungültig gekennzeichnet (MSB=0), so verwendet die Steuerung für diese Variable
+einen Standardwert. Sind Ausgangparameter als ungültig gekennzeichnet (MSB=0), so wurden diese nicht von
+der Steuerung beschrieben, d.h. sie sind in dieser Version des Host-Interface nicht definiert. Durch die
+Verwendung dieses Protokolls werden Probleme vermieden, die durch Versionsinkompatibilität zwischen
+Host und Steuerung verursacht werden können.
+Jeder Parameter ist entweder für Eingang oder Ausgang vorgesehen und darf nicht für beides gleichzeitig
+verwendet werden. Eingang bedeutet, dass der Parameter durch den Host eingestellt und von der Steuerung
+gelesen wird. Ausgangsparameter bedeutet, dass dieser von der Steuerung beschrieben und vom Host
+ausgelesen wird. Nur die Variable CMD wird sowohl von der Steuerung als auch vom Host beschrieben.
+Die Steuerung unterstützt die Verbindung von jeweils einem Host. Da das Verbinden von mehreren Hosts
+nicht gesperrt werden kann, hat der Programmierer dafür Sorge zu tragen, dass immer nur ein Host mit einer
+Steuerung kommuniziert.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 32 of 72
+
+HOST CGI-Inteface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Zeitablauf-Diagramm
+
+Die Handhabung des IN-/OUT-Parameters geht nur in einer Richtung. Das heißt, der IN-Parameter wird nur
+vom Host eingestellt. Der OUT-Parameter wird nur von der Steuerung eingestellt. Die Handhabung des
+Befehls (CMD) ist bidirektional. Das heißt, beide Seiten schreiben die Variable CMD. Der Host stellt den CMDWert immer höher als 0 ein. In diesem Fall muss der IN-Parameter gültig sein. Die Steuerung setzt diesen
+CMD-Wert auf 0 zurück. Danach sind die OUT-Parameter gültig.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 33 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+IN/OUT
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+Beschreibung
+
+Tag
+
+XP
+
+Description
+
+Parameter
+
+HC
+
+globale Rückgabewerte der Host-Schnittstelle
+
+VCM
+
+Global return values of the Host-Interface
+
+CMD
+Response
+
+DBW2
+DBD4
+
+IN/OUT X
+OUT
+X
+
+X
+X
+
+X
+X
+
+X
+X
+
+X
+X
+
+X
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFF8 (65528) = no CGI-interface available
+
+0x000xFFF8 (65528) = keine CGI-Schnittstelle verfügbar
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFF9 (65529) = Host function of the control is busy
+
+0x000xFFF9 (65529) = Hostfunktion der Steuerung ist beschäftigt
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFA (65530) = unit is in fire alarm function!
+
+0x000xFFFA (65530) = Maschine hat einen Brandalarm gemeldet bekommen!
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFB (65531) = unit is not in host menu (HMI), function not possible! *
+
+0x000xFFFB (65531) = Maschine ist nicht im Hostmenü (HMI),
+Funktion nicht möglich! *
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFC (65532) = unknown command, function not possible! *
+
+0x000xFFFC (65532) = unbekannter Befehl, Funktion nicht möglich! *
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFD (65533) = unit is in standby mode, function not possible! *
+
+0x000xFFFD (65533) = Maschine ist im Standby-Modus,
+Funktion nicht möglich! *
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFE (65534) = selected function momentary not possible *
+
+0x000xFFFE (65534) = gewählte Funktion zur Zeit nicht möglich! *
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x000xFFFF (65535) = unit is in SERVICE mode, function not possible! *
+
+0x000xFFFF (65535) = Maschine ist im SERVICE-Modus,
+Funktion nicht möglich! *
+
+x = number of the command
+* rest of output-data is invalid!
+
+Created from PD Controls
+
+x = Nummer des Befehles
+* restliche Rückgabe-Daten sind ungültig!
+
+24.03.2017
+
+Page 34 of 72
+
+C3000 / Logicontrol
+
+HOST CGI-Inteface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+Beschreibung
+
+XP
+
+Description
+
+HC
+
+Abfrage der Version der Host-Schnittstelle
+
+DBW2 IN/OUT X
+DBD4
+OUT
+X
+DBD110
+OUT
+X
+
+X
+X
+X
+
+X
+X
+X
+
+X
+X
+X
+
+X
+X
+X
+
+X 0x0001 (1)
+X 0x00010000 (0) = successful, no error
+X the current versionnumer of the host interface
+
+Parameter
+CMD
+Response
+Version
+
+Query for the version of the Host-Interface
+
+VCM
+
+GetVersion 0x0001
+Tag
+
+Created from PD Controls
+
+IN/OUT
+
+24.03.2017
+
+0x0001 (1)
+0x00010000 (0) = erfolgreich, kein Fehler
+die aktuelle Versionsnummer der Hostschnittstelle
+
+Page 35 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+HC
+
+XP
+
+CMD
+
+DBW2
+
+IN/OUT X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Response
+
+DBD4
+
+OUT
+X
+
+X
+
+HostID
+
+DBW100
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+MachineBusy
+
+DBW114
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+DBD116
+
+OUT
+
+X
+
+X
+
+CurTray
+CurShelfBase
+
+XPcrane
+
+Tag
+
+XPlus
+
+Parameter
+
+VCM
+
+XPmultiple
+
+GetDoorStatus 0x0002
+
+X
+DBW120
+
+X
+
+Abfrage des Status einer Bedienöffnung
+
+Description
+
+Beschreibung
+
+X 0x0002 (2)
+0x00020000 (0) = successful, no error
+X
+0x00020001 (1) = HI invalid
+0x00020007 (7) = LevelLower invalid
+X
+0x00020008 (8) = LevelUpper invalid
+X Hostidentification of the selected access opening
+0 – Machine is not busy
+X
+1 – Machine is busy
+
+0x0002 (2)
+0x00020000 (0) = erfolgreich, kein Fehler
+0x00020001 (1) = HI ungültig
+0x00020007 (7) = LevelLower ungültig
+0x00020008 (8) = LevelUpper ungültig
+Hostidentifiakation der angesprochenen Bedienöffnung
+0 – Maschine ist nicht beschäftigt
+1 – Maschine ist beschäftigt
+
+X tray in the currently selected working level, 0 = no tray at that level
+
+Tablar in der aktuell angewählten Entnahme-Ebene, 0 = kein Tablar in dieser Ebene
+
+X
+
+TrayPosFlag
+
+Query for the status of an access opening
+
+carrier currently in the access opening
+
+Aktueller Fachboden in Bedienöffnung
+
+1 = tray is correct positioned in opening
+
+1 = Tablarposition in der Bedienöffnung ist OK
+
+X 0 = tray is not in correct position in the opening or both LevelLower AND LevelUpper are
+occupied with trays on activated multi-tray presentation
+
+OUT
+
+1 = carrier is correct positioned in opening
+
+ShelfBasePosFlag
+
+X
+
+X
+
+0 = carrier is not in correct position in the opening
+level for CurTrayLower
+
+LevelLower
+
+DBD122
+
+IN
+
+X
+
+X
+
+X if not valid CurTrayLower shows the number of the tray at standard lower level (defined in
+C3000)
+level for CurTrayUpper
+
+LevelUpper
+
+DBD522
+
+IN
+
+X
+
+X
+
+X if not valid CurTrayUpper shows the number of the tray at standard upper level (defined in
+C3000)
+4 digit system message from the access opening
+
+OpeningMsg
+
+DBD102
+
+OUT
+
+X
+
+X
+
+X
+
+X
+X
+
+machine
+4 digit system message for the whole machine
+X further information can be found in the list of errornumbers or in the manual of the
+machine
+
+MachineMsg
+
+DBD106
+
+OUT
+
+X
+
+Button1
+
+DBW534
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X this number will be incremented by 1 each time button 1 is pressed (standard confirmation)
+
+Button2
+
+DBW536
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X this number will be incremented by 1 each time button 2 is pressed (standard abort)
+
+Button3
+
+DBW538
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Button4
+
+DBW540
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+Created from PD Controls
+
+X
+
+X further information can be found in the list of errornumbers or in the manual of the
+
+this number will be incremented by 1 each time button 3 (IN6 on CAN-Module for TrayLocking) is pressed
+this number will be incremented by 1 each time button 4 (IN7 on CAN-Module for TrayX
+Locking) is pressed
+
+24.03.2017
+
+0 = Tablar befindet sich nicht in der korrekten Position in der Bedienöffnung oder bei
+Doppelentnahme LevelLower UND LevelUpper mit Tablar belegt
+1 = Fachbodenposition in der Bedienöffnung ist OK
+0 = der aktuelle Fachboden befindet sich nicht in der korrekten Position in der
+Bedienöffnung
+Ebene für CurTrayLower
+falls gültig, wird die Tablarnummer in dieser Ebene als CurTrayLower angenommen, falls
+ungültig wird die Tablarnummer in der Standard unteren Ebene (definiert in C3000)
+genommen
+Ebene für CurTrayUpper
+falls gültig, wird die Tablarnummer in dieser Ebene als CurTrayUpper angenommen, falls
+nicht gültig wird die Tablarnummer in der Standard oberen Ebene (definiert in C3000)
+genommen
+Öffnungsbezogene 4stellige Systemmeldung, nähere Informationen befinden sich in der
+Übersicht der Fehlernummern und den entsprechenden Bedienungsanleitungen
+Maschinenbezogene 4stellige Systemmeldung, nähere Informationen finden sich in der
+Übersicht der Fehlernummern und den entsprechenden Bedienungsanleitungen.
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 1 betätigt wird
+(Standardbestätigung)
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 2 betätigt wird
+(Standard-Abbruch)
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 3 (IN6 auf dem CAN-Modul für die
+Tablarverriegelung) betätigt wird
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 4 (IN7 auf dem CAN-Modul für die
+Tablarverriegelung) betätigt wird.
+
+Page 36 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+OUT
+IN/OUT
+DBD546
+OUT
+DBD542
+
+X
+
+XPcrane
+
+X
+
+XPlus
+
+XPmultiple
+
+IN/OUT
+
+XP
+
+CurTrayLower
+CurrentCarrier
+CurTrayUpper
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+GetDoorStatus 0x0002
+
+X
+X
+
+X
+
+RobotAccess
+
+DBW558
+
+OUT
+
+X
+
+X
+
+CurTrayLift
+
+DBD614
+
+OUT
+
+X
+
+X
+
+X
+
+Query for the status of an access opening
+
+Abfrage des Status einer Bedienöffnung
+
+Description
+
+Beschreibung
+
+number of current tray in lower level (CurLevelLower)
+
+aktuelles Tablar in der unteren Ebene (CurLevelLower)
+
+number of carrier to be retrieved or number of current carrier
+
+aktuelles Tablar in der unteren Ebene (CurLevelLower)
+
+number of current tray in upper level (CurLevelUpper)
+
+aktuelles Tablar in der oberen Ebene (CurLevelUpper)
+
+0 = robot has no access at opening
+
+0 = kein Roboterzugriff an der Bedienöffnung
+
+1 = robot access at opening
+
+1 = Roboterzugriff an der Bedienöffnung
+
+this parameter is only valid if option robot-handling is activated
+
+diese Funktion ist nur verfügbar, wenn die Option Roboterhandling aktiviert ist
+
+X number of tray currently on the lift
+the HI of the opening, wich has the access of the machine
+
+ActiveHI
+
+DBW618
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+OpeningBusy
+
+DBW620
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+CurLevel
+
+DBD622
+
+OUT
+
+X
+
+X
+
+CurLevelLower
+
+DBD626
+
+OUT
+
+X
+
+X
+
+CurLevelUpper
+
+DBD630
+
+OUT
+
+X
+
+X
+
+AutomaticMode
+
+DBW634
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+SlidingDoorStatus
+
+DBW638
+
+OUT
+
+X
+
+UnknownTray
+
+DBW648
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+RetryMSG
+
+DBD650
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+AbortMSG
+
+DBD654
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+StatusMSG
+
+DBD658
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+(for example executing a drive command for the opening OR the access form the Vertical is
+not released OR the Shuttle fix a tray in the opening with the fingerhold position)
+
+Nummer des Tablars, das sich aktuell auf dem Lift befindet
+in Die Bedienöffnung, die als HI den Wert hat, der in ActiveHI eingetragen ist hat den Zugriff
+auf die Maschine.
+(z.B. Fahrauftrag für diese Bedienöffnung läuft oder bei Umlaufregalen wurde Zugriff noch
+nicht abgegeben bzw. bei Shuttle wenn sich das Tablar im Fingerhold befindet)
+
+0 = die angefragte Bedienöffnung (HI) arbeitet aktuell keinen Auftrag ab und hat keinen
+gepuffert
+1 = die angefragte Bedienöffnung (HI) arbeitet aktuell einen Auftrag ab oder hat einen
+1 = there is a task being executed or buffered in the selected access opening (HI)
+gepuffert
+current level of CurTray (poss. manually selected level)
+Ebene von CurTray (ggf. die manuell gewählte Ebene)
+current level of TrayLower (if LevelLower is valid LevelLower is taken otherwise lower level Aktuelle untere Ebene (LevelLower, falls diese gültig, sonst untere Ebene des aktuellen
+of setings of current user)
+Benutzers)
+current level of TrayUpper (if LevelUpper is valid LevelUpper is taken otherwise upper level Aktuelle obere Ebene (LevelUpper, falls diese gültig, sonst obere Ebene des aktuellen
+of setings of current user)
+Benutzers)
+0 = HMI is not in automatic mode
+0 = HMI befindet sich nicht im Automatikbedtrieb
+0 = there is no task being executed or buffered in the selected access opening (HI)
+
+1 = HMI is automatic mode (menue 1.2)
+0 0 0 * h = no automatic sliding door
+0 0 1 * h = automatic sliding door
+0 0 * 1 h = sliding door open
+0 0 * 2 h = sliding door close
+0 0 * 3 h = no defined position
+1 = unknown tray at level 0 in the access opening
+this number will be incremented if the HMI [Retry] button of the machine or opening
+message is pressed.
+this number will be incremented if the HMI [Abort] button of the machine or opening
+message is pressed.
+4 digit status message from the access opening
+further information can be found in the list of status numbers
+liftposition in 1/10 [mm] if the drive is not moving
+
+X X X
+X X X current mask number of the access opening
+*1 When using the function ergonomics with multilevel (parameter 229.n) function Multi-tray presentation should be deactivated.
+*1 Bei der Verwendung der Funktion Ergonomie mit Multiebene (Parameter 229.n) sollte die Funktion Doppelfunktion deaktiviert werden.
+
+LiftPosition
+MaskNumber
+
+DBD736
+DBD740
+
+Created from PD Controls
+
+OUT
+OUT
+
+X
+
+X
+X
+
+24.03.2017
+
+1 = HMI befindet sich im Automatikbetrieb (Menü 1.2)
+0 0 0 * h = keine automatische Schiebetür
+0 0 1 * h = automatische Schiebetür
+0 0 * 1 h = Schiebetür geöffnet
+0 0 * 2 h = Schiebetür geschlossen
+0 0 * 3 h = keine definierte Position
+1 = unbekanntes Tablar befinet sich in Ebene 0 in der Bedienöffnung
+diese Zahl wird jeweils um 1 erhöht, wenn die [Retry] - Taste bei einer Systemmeldung im
+HMI betätigt wird.
+diese Zahl wird jeweils um 1 erhöht, wenn die [Abort] - Taste bei einer Systemmeldung m
+HMI betätigt wird.
+Öffnungsbezogene 4stellige Statusmeldung, nähere Informationen befinden sich in der
+Übersicht der Statusnummern
+Liftposition in 1/10 [mm], wenn der Antrieb steht
+aktuelle Maskennummer der Bedienöffnung
+
+Page 37 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT X
+X
+X
+
+XPcrane
+
+DBW2
+
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X
+X
+
+X
+X
+
+X
+X
+
+0x0003 (3)
+0x00030000 (0) = successful, no error
+0x00030001 (1) = parameter HI invalid
+0x00030007 (7) = parameter LevelLower invalid
+0x00030008 (8) = parameter LevelUpper invalid
+0x00030009 (9) = parameter TrayLower and TrayUpper are both valid and unequal
+X
+to 0
+X 0x0003000A (10) = TrayLower not in tray table
+X 0x0003000B (11) = TrayLower in tray-table but not in machine
+
+X
+
+X
+
+X
+
+X 0x0003000C (12) = TrayLower in other opening or on wrong level in own opening
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X 0x00030012 (18) = TrayLower already requested to other access opening
+
+X
+
+X
+
+X
+
+X 0x00030013 (19) = TrayUpper already requested to other access opening
+
+X
+
+X
+
+X
+
+X 0x00030014 (20) = TrayUpper not in tray table
+
+0x0003 (3)
+0x00030000 (0) = erfolgreich, kein Fehler
+0x00030001 (1) = Parameter HI ungültig
+0x00030007 (7) = Parameter LevelLower ungültig
+0x00030008 (8) = Parameter LevelUpper ungültig
+0x00030009 (9) = Parameter TrayLower und TrayUpper sind beide gültig und
+ungleich 0
+0x0003000A (10) = TrayLower nicht in Tablar-Tabelle
+0x0003000B (11) = TrayLower in Tablar-Tabelle aber nicht in Maschine
+0x0003000C (12) = TrayLower in anderer Bedienöffnung oder auf falscher Ebene in
+der eigenen Bedienöffnung
+0x00030010 (16) = TrayLower und TrayLift sind beide gültig und haben die gleiche
+Nummer
+0x00030011 (17) = TrayUpper und TrayLift sind beide gültig und haben die gleiche
+Nummer
+0x00030012 (18) = TrayLower wurde bereits von andere Bedienöffnung
+angefordert
+0x00030013 (19) = TrayUpper wurde bereits von andere Bedienöffnung
+angefordert
+0x00030014 (20) = TrayUpper nicht in Tablar-Tabelle
+
+X
+
+X
+
+X
+
+X 0x00030015 (21) = TrayUpper in tray table but not in machine
+
+0x00030015 (21) = TrayUpper in Tablar-Tabelle aber nicht in der Maschine
+
+X
+
+X
+
+X
+
+X
+
+X 0x00030016 (22) = TrayUpper in other opening or on wrong level in own opening
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+
+X
+
+number of the tray which should be driven to the lower level of the access opening Falls gültig, die Tablarnummer, die an die Bedienöffnung in der unteren Ebene
+X if LevelLower is valid this level will be taken otherwise the lower level set for the
+gefahren werden soll. Falls LevelLower gültig ist, wird diese Ebene genommen. Falls
+current user logged in the machine will be taken
+LevelLower nicht gültig ist, wird die in C3000 eingestellte untere Ebene genommen
+
+X
+
+Response
+
+DBD4
+
+OUT
+
+X
+X
+
+HI
+PosLightFrom
+PosLightTo
+DepthLightFrom
+DepthLightTo
+
+DBW100
+DBW130
+DBW132
+DBW134
+DBW136
+
+IN
+IN
+IN
+IN
+IN
+
+X
+X
+X
+X
+X
+
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+TrayLower
+
+DBD126
+
+IN
+
+X
+
+X
+
+X
+
+Created from PD Controls
+
+Beschreibung
+
+XPlus
+
+CMD
+
+Description
+
+XPmultiple
+
+IN/OUT
+
+Fährt ein Tablar/Träger zur angewählten Bedienöffnung
+
+XP
+
+Tag
+
+take a tray/carrier to the requested access opening
+
+HC
+
+Parameter
+
+VCM
+
+DriveTray 0x0003
+
+0x00030010 (16) = TrayLower and TrayLift are both valid and have the same
+number
+0x00030011 (17) = TrayUpper and TrayLift are both valid and have the same
+X
+number
+
+0x00030019 (25) = still executing last host command
+0x0003001A (26) = no valid tray number
+0x0003001B (27) = access opening not initialized
+0x0003001C (28) = robot access active
+Hostidentification of the selected access opening
+first position of positionlamp-area which will be turned on
+last position of positionlamp-area which will be turned on
+first position of depthlamp-area which will be turned on
+last position of depthlamp-area which will be turned on
+
+24.03.2017
+
+0x00030016 (22) = TrayUpper in anderer Bedienöffnung oder auf falscher Ebene in
+eigener Bedienöffnung
+0x00030019 (25) = letzter HOST-Befehl wird noch bearbeitet
+0x0003001A (26) = keine gültige Tablarnummer
+0x0003001B (27) = Bedienöffnung nicht initialisiert
+0x0003001C (28) = Roboterzugriff ist momentan aktiv
+Hostidentifizierung der gewählten Bedienöffnung
+erste Position des Bereiches der Positionsanzeige, die eingeschaltet wird
+letzte Position des Bereiches der Positionsanzeige, die eingeschaltet wird
+erste Position des Bereiches der Tiefenanzeige, die eingeschaltet wird
+letzte Position des Bereiches der Tiefenanzeige, die eingeschaltet wird
+
+Page 38 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+LevelLower
+
+DBD122
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+TrayUpper
+
+DBD518
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+LevelUpper
+
+DBD522
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+TrayLift
+
+DBD526
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+LevelLift
+
+DBD530
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+HC
+
+Tag
+
+VCM
+
+Parameter
+
+XP
+
+DriveTray 0x0003
+
+take a tray/carrier to the requested access opening
+
+Fährt ein Tablar/Träger zur angewählten Bedienöffnung
+
+Description
+
+Beschreibung
+
+If valid, the tray will be placed on the given level in the opening (Ergonomic height / Falls gültig, wird das Tablar auf die vorgegebene Ebene der Bedienöffnung gestellt
+multi-tray presentation)
+(Ergonomische Höhe/DualAccess)
+Falls gültig, die Tablarnummer, die an die Bedienöffnung in der oberen Ebene
+If valid, the tray number which should be driven to the opening in upper level. If
+gefahren werden soll. Falls LevelUpper gültig ist, wird diese Ebene genommen.
+LevelUpper is valid this level will be taken. If LevelUpper is not valid the upper level
+Falls LevelUpper nicht gültig ist, wird die in C3000 eingestellte obere Ebene
+set in C3000 will be taken.
+genommen.
+If valid, the tray will be placed on the given level in the opening (multi-tray
+Falls gültig, wird das Tablar auf die vorgegebene Ebene in der Bedienöffnung
+presentation)
+gestellt. (DualAccess)
+Falls gültig, ist dieses Tablar für das Anfahren zur Bedienöffnung an der Ebene
+If valid, this tray should be prepared for drive to access opening at level LevelLift. If
+LevelLift bereit. Falls LevelLift gültig ist, wird diese Ebene verwendet. Falls LevelLift
+LevelLift is valid this level will be taken. If LevelLift is not valid the lower/upper level
+nicht gültig ist, wird die in C3000 eingestellte untere/obere Ebene (je nachdem
+(depend on which is empty) set in C3000 will be taken.
+welche leer ist) angefahren.
+If valid, the lift will drive behind this level at the opening with tray TrayLift (multi- Falls gültig, wird der Lift hinter diese Ebene zur Bedienöffnung mit Tablar TrayLift
+tray presentation)
+(DualAccess – Doppelentnahme) fahren.
+
+*1 Examples for controling the position or depth indicator, see the chapter "Examples of the position indicators" and "Examples of the depth indicators".
+*1 Beispiele zur Schaltung der Positions- oder Tiefenanzeige finden im Kapitel "Examples of the position indicators" und "Examples of the depth indicators".
+
+Created from PD Controls
+
+24.03.2017
+
+Page 39 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+DBD126
+
+IN
+
+X
+
+X
+
+X
+
+DBD122
+
+IN
+
+X
+
+X
+
+X
+
+Tag
+
+IN/OUT
+
+CMD
+
+DBW2
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+HI
+
+DBW100
+
+Tray
+
+Level
+
+Created from PD Controls
+
+HC
+
+IN
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+Parameter
+
+VCM
+
+XP
+
+Restore 0x0004
+
+Restores one/all trays from the access openig back
+
+Lagert ein/alle Tablare in der Bedienöffnung zurück
+
+Description
+
+Beschreibung
+
+0x0004 (4)
+0x00040000 (0) = successful, no error
+0x00040001 (1) = parameter HI invalid
+0x00040003 (3) = no tray at defined level
+0x00040004 (4) = tray not in defined opening
+0x00030019 (25) = still executing last host command
+0x0004001C (28) = robot access is active
+0x00040020 (32) = tray on level 0 is unknown
+Hostidentification of the selected access opening
+
+0x0004 (4)
+0x00040000 (0) = erfolgreich, kein Fehler
+0x00040001 (1) = HI ungültig
+0x00040003 (3) = kein Tablar an der definierten Ebene
+0x00040004 (4) = Tablar befindet sich nicht in der definierten Bedienöffnung
+0x00030019 (25) = letzter HOST-Befehl wird noch bearbeitet
+0x0004001C (28) = Roboterzugriff ist momentan aktiv
+0x00040020 (32) = Tablar in Ebene 0 ist unbekannt
+Hostidentifizierung der gewählten Bedienöffnung
+Falls Tray gültig, bringt die Steuerung das vorgegebene Tablar zurück, unabhängig
+If valid, control restores the given tray, regardless of its level in the access opening.
+von dessen Ebene in der Bedienöffnung.
+X If tray 0x80000000 (valid zero) and level FFFFFFFF, then the top most tray will be
+Wenn Tray 0x80000000 (gültige Null) die Ebene 0xFFFFFFFF , dann wird das
+restored.
+oberste Tablar in der Öffnung zurück in die Maschine gelagert.
+Falls Ebene gültig ist und Tablar ist ungültig, wird das Tablar in der vorgegebenen
+If level valid and Tray is invalid, the tray on LEVEL will be restored, regardless of the
+Ebene zurückgelagert, unabhängig von der Tablarnummer.
+X tray number. With value FFFFFFFFHex and invalid TRAY 00000000Hex all trays in
+Bei 0xFFFFFFFF und ungültiger Tablarnummer werden alle sich in der Öffnung
+the access opening will be restored (clear opening)
+befindenden Tablare eingelagert (Öffnung leerräumen)
+
+24.03.2017
+
+Page 40 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Response
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+X
+DBW100
+IN
+X
+
+Created from PD Controls
+
+X
+X
+X
+
+X
+X
+X
+
+X
+X
+X
+
+X
+X
+X
+
+X
+
+X
+
+X
+
+X
+
+XPcrane
+
+XPlus
+
+DBW2
+
+XPmultiple
+
+CMD
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+Confirm 0x0005
+
+Confirms the message at the access opening (simulates the [F6]
+Button). The control will continue the process if possible
+
+Bestätigt die Meldung an der Bedienöffnung (simuliert die [F6]Taste). Falls möglich, wird die Steuerung den Befehl fortsetzen
+
+Description
+
+Beschreibung
+
+X 0x0005 (5)
+X 0x00050000 (0) = successful, no error
+X 0x00050001 (1) = parameter HI invalid
+0x0005000A (10) = TrayLower not in tray table
+X Hostidentification of the selected access opening
+
+24.03.2017
+
+0x0005 (5)
+0x00050000 (0) = erfolgreich, kein Fehler
+0x00050001 (1) = HI ungültig
+0x0005000A (10) = TrayLower nicht in Tablar-Tabelle
+Hostidentifizierung der gewählten Bedienöffnung
+
+Page 41 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Cancels the message in the access opening (simulates the [F1] key). Löscht die Meldung an der Bedienöffnung (simuliert die [F1]-Taste).
+The control tries to abort the current process
+Die Steuerung versucht den aktuellen Vorgang abzubrechen
+
+VCM
+
+HC
+
+XP
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+Cancel 0x0006
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Parameter
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+HI
+
+Created from PD Controls
+
+IN/OUT
+
+Description
+
+Beschreibung
+
+0x0006 (6)
+0x00060000 (0) = successful, no error
+0x00060001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+
+0x0006 (6)
+0x00060000 (0) = erfolgreich, kein Fehler
+0x00060001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+
+24.03.2017
+
+Page 42 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+IN
+
+X
+
+X
+
+X
+
+Tag
+
+IN/OUT
+
+CMD
+
+DBW2
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+HI
+
+DBW100
+
+Tray
+
+DBD126
+
+Created from PD Controls
+
+HC
+
+IN
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+Parameter
+
+VCM
+
+XP
+
+AddTray 0x0007
+
+Adds the tray in the access opening to the machine, which it is in
+the access opening
+
+Meldet das Tablar an, das sich in der Bedienöffnung befindet
+
+Description
+
+Beschreibung
+
+0x0007 (7)
+0x00070000 (0) = successful, no error
+0x00070001 (1) = parameter HI invalid
+0x00070002 (2) = tray alreday in machine
+0x00070004 (4) = no tray in access openig
+0x00070005 (5) = traynumber is 0
+0x0007000D (13) = different tray in access openig
+0x0007001A (26) = no valid tray number
+0x0007001E (30) = tray table full
+Hostidentification of the selected access opening
+The allowed tray number (< 100000) which should be assigned to the tray in the
+X
+access opening.
+
+24.03.2017
+
+0x0007 (7)
+0x00070000 (0) = erfolgreich, kein Fehler
+0x00070001 (1) = Parameter HI ungültig
+0x00070002 (2) = Tablar ist bereits in der Maschine
+0x00070004 (4) = kein Tablar in der Bedienöffnung
+0x00070005 (5) = Tablarnummer ist 0
+0x0007000D (13) = anderes Tablar in der Bedienöffnung
+0x0007001A (26) = keine gültige Tablarnummer
+0x0007001E (30) = Tablartabelle ist voll
+Hostidentifizierung der gewählten Bedienöffnung
+Die gültige Nummer (< 100000), die dem Tablar in der Bedienöffnung zugewiesen
+werden soll.
+
+Page 43 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT X
+OUT
+X
+
+Beschreibung
+
+XPcrane
+
+DBW2
+DBD4
+
+Description
+
+XPlus
+
+CMD
+Response
+
+Ruft Informationen zur Maschine ab
+
+XPmultiple
+
+IN/OUT
+
+Gets information about the machine
+
+XP
+
+Tag
+
+VCM
+
+Parameter
+
+HC
+
+GetMachineInfo 0x0008
+
+X
+X
+
+X
+X
+
+X
+X
+
+X 0x0008 (8)
+X 0x00080000 (0) = successful, no error
+
+Type
+
+DBW138
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+maschine type:
+1 = Shuttle XP or LRK or LTL
+2 = Shuttle XPlus
+X 3 = Shuttle XPcrane
+4 = Puma
+5 = VCM (vertical carousel) or PRK
+6 = HC (horizontal carousel)
+
+NumOpenings
+NumTrays
+Width
+Depth
+
+DBW140
+DBD142
+DBD146
+DBD150
+
+OUT
+OUT
+OUT
+OUT
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Branding
+
+DBW646
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+Created from PD Controls
+
+number of access openings
+number of trays
+tray-/carrier width in mm
+tray-/carrier depth in mm
+branding
+0 = kardex remstar
+1 = OEM Jungheinrich (LRK or PRK)
+X
+2 = OEM Apfel (LTL)
+3 = OEM Lager.Technik.Gerk (LLS or LPS)
+4 = OEM Swisslog (SMS)
+
+24.03.2017
+
+0x0008 (8)
+0x00080000 (0) = erfolgreich, kein Fehler
+Maschinentyp:
+1 = Shuttle XP oder LRK oder LTL
+2 = Shuttle XPlus
+3 = Shuttle XPcrane
+4 = Puma
+5 = VCM (vertikales Umlaufregal) oder PRK
+6 = HC (horizontales Umlaufregal)
+Anzahl Bedienöffnungen
+Anzahl Tablare/Träger
+Tablar-/Trägerbreite in mm
+Tablar-/Trägertiefe in mm
+Marke
+0 = kardex remstar
+1 = OEM Jungheinrich (LRK oder PRK)
+2 = OEM Apfel (LTL)
+3 = OEM Lager.Technik.Gerk (LLS oder LPS)
+4 = OEM Swisslog (SMS)
+
+Page 44 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Parameter
+
+Tag
+
+IN/OUT
+
+VCM
+
+HC
+
+XP
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+SetAlphaText 0x0009
+
+CMD
+
+DBW2
+
+Response
+
+DBD4
+
+HI
+AlphaText1
+AlphaText2
+AlphaText3
+AlphaText4
+
+DBW100
+DBB154
+DBB176
+DBB198
+DBB220
+
+IN/OUT X
+X
+OUT
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+Created from PD Controls
+
+Sets the text in the 80 digit display of the host menu
+
+Überträgt einen Text in die 80-stellige Anzeige im Host-Menü
+
+Description
+
+Beschreibung
+
+0x0009 (9)
+0x00090000 (0) = successful, no error
+0x00090001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+1st line of InfoText (up to 20 char)
+2nd line of InfoText (up to 20 char)
+3rd line of InfoText (up to 20 char)
+4th line of InfoText (up to 20 char)
+
+0x0009 (9)
+0x00090000 (0) = erfolgreich, kein Fehler
+0x00090001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+1. Zeile des InfoText (bis max. 20 Zeichen)
+2. Zeile des InfoText (bis max. 20 Zeichen)
+3. Zeile des InfoText (bis max. 20 Zeichen)
+4. Zeile des InfoText (bis max. 20 Zeichen)
+
+24.03.2017
+
+Page 45 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+VCM
+
+HC
+
+XP
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+SetInputText 0x000A
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+DBB436
+IN
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+Parameter
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+HI
+PreInputText
+
+Created from PD Controls
+
+IN/OUT
+
+Presets the input text on the host mask
+
+Voreinstellung des Eingabe-Texts auf der Host-Maske
+
+Description
+
+Beschreibung
+
+0x000A (10)
+0x000A0000 (0) = successful, no error
+0x000A0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+Preset of the input field (up to 60 characters)
+
+0x000A (10)
+0x000A0000 (0) = erfolgreich, kein Fehler
+0x000A0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Vorbelegung des Eingabefeldes (bis max. 60 Zeichen)
+
+24.03.2017
+
+Page 46 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Parameter
+
+Tag
+
+IN/OUT
+
+VCM
+
+HC
+
+XP
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+SetDataText 0x000B
+
+CMD
+
+DBW2
+
+Response
+
+DBD4
+
+HI
+DataField1
+DataFieldTitle1
+DataField2
+DataFieldTitle2
+DataField3
+DataFieldTitle3
+DataField4
+DataFieldTitle4
+
+DBW100
+DBB324
+DBB338
+DBB352
+DBB366
+DBB380
+DBB394
+DBB408
+DBB422
+
+IN/OUT X
+X
+OUT
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+Created from PD Controls
+
+Sets the data fields and titles in the host mask
+
+Anzeige der Datenfelder und Überschriften im Hostmenü
+
+Description
+
+Beschreibung
+
+0x000B (11)
+0x000B0000 (0) = successful, no error
+0x000B0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+text for display in 1st datafield (e.g. the traynumber) (up to 12 characters)
+title for the 1st datafield (e.g. "TRAY") (up to 12 characters)
+text for display in 2nd datafield (e.g. the position) (up to 12 characters)
+title for the 2nd datafield (e.g. "POS") (up to 12 characters)
+text for display in 3rd datafield (e.g. the depth) (up to 12 characters)
+title for the 3rd datafield (e.g. "DEPTH") (up to 12 characters)
+text for display in 4th datafield (e.g. the quantity) (up to 12 characters)
+title for the 4th datafield (e.g. "QUANTITY") (up to 12 characters)
+
+0x000B (11)
+0x000B0000 (0) = erfolgreich, kein Fehler
+0x000B0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Text zur Anzeige im 1. Datenfeld (z.B. die Tablarnummer) (max. 12 Zeichen)
+Titel des 1. Datenfeldes (z.B. "TABLAR") (max. 12 Zeichen)
+Text zur Anzeige im 2. Datenfeld (z.B. die Position) (max. 12 Zeichen)
+Titel des 2. Datenfeldes (z.B. "POS") (max. 12 Zeichen)
+Text der im 3. Datenfeld dargestellt wird (z.B. die Tiefe) (max. 12 Zeichen)
+Titel des 3. Datenfeldes (z.B. "TIEFE") (max. 12 Zeichen)
+Text der im 4. Datenfeld dargestellt wird (z.B. die Menge) (max. 12 Zeichen)
+Titel des 4. Datenfeldes (z.B. "MENGE") (max. 12 Zeichen)
+
+24.03.2017
+
+Page 47 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+0x000C (12)
+0x000C0000 (0) = erfolgreich, kein Fehler
+0x000C0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+
+XPcrane
+
+0x000C (12)
+0x000C0000 (0) = successful, no error
+0x000C0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+
+XPlus
+
+Beschreibung
+
+XPmultiple
+
+Description
+
+XP
+
+Liest den Text im Input-Feld der Host-Maske und löscht
+anschließend das Feld
+
+HC
+
+Reads the text in the input-field of the host menu and then clears
+the field
+
+VCM
+
+GetInputText 0x000C
+
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+InputText
+
+DBB242
+
+X
+
+X
+
+X
+
+X
+
+text from the input field
+X (if parameter 222.x is set and HostButton3 is pressed #1# will be automatically
+entered and when HostButton4 is pressed #2# will be entered)
+
+Parameter
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+
+Created from PD Controls
+
+IN/OUT
+
+OUT
+
+X
+
+24.03.2017
+
+Text aus dem Eingabefeld
+(falls der Parameter 222.x gesetzt ist wird beim Drücken des HostButton3
+automatisch #1# eingetragen und beim Drücken des HostButton4 #2#)
+
+Page 48 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+VCM
+
+HC
+
+XP
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+GetButtons 0x000D
+
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Button1
+
+DBW534
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Button2
+
+DBW536
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Button3
+
+DBW538
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Button4
+
+DBW540
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Parameter
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+
+IN/OUT
+
+Reads the number of key-presses on the buttons
+
+Liest die Anzahl der Tastenbetätigungen
+
+Description
+
+Beschreibung
+
+0x000D (13)
+0x000D0000 (0) = successful, no error
+0x000D0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+this number will be incremented by 1 each time button 1 is pressed (standard
+confirmation)
+this number will be incremented by 1 each time button 2 is pressed (standard
+abort)
+this number will be incremented by 1 each time button 3 (IN6 on CAN-Module for
+Tray-Locking) is pressed. *1
+this number will be incremented by 1 each time button 4 (IN7 on CAN-Module for
+Tray-Locking) is pressed. *1
+
+0x000D (13)
+0x000D0000 (0) = erfolgreich, kein Fehler
+0x000D0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 1 betätigt wird
+(Standardbestätigung)
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 2 betätigt wird (StandardAbbruch)
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 3 (IN6 auf dem CAN-Modul für
+die Tablarverriegelung) betätigt wird. *1
+diese Zahl wird jeweils um 1 erhöht, wenn die Taste 4 (IN7 auf dem CAN-Modul für
+die Tablarverriegelung) betätigt wird. *1
+
+*1 Mit dem Parameter 222.x kann die Funktion der Eingänge IN6/IN7 des CAN-Moduls für die Tablarverriegelung umdefiniert werden. Ist dieser Parameter aktiviert, dann wird beim Betätigen von HostButton3 (IN6)
+"#1# "und HostButton4 (IN7) "#2# " automatisch in die Eingabezeile (Feld InputText) des Automatikbetriebes kopiert. Außerdem wird bei beiden Eingängen statt HostButton3/4 immer HostButton1 in den Telegrammen
+*1 With parameter 222.x the function of IN6/IN7 of the CAN module for traylocking can be redefined. If this parameter is set, pessing of HostButton4 (IN6) copies #1# and HostButton4 (IN7) copies #2# automatically to
+the input field (InputText) of the automatic menu. Also both INs do increase HostButton1 instead of HostButton3/4.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 49 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Mode
+
+DBW550
+
+X
+
+X
+
+X
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+
+Created from PD Controls
+
+IN/OUT
+
+IN
+
+X
+
+HC
+
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+
+Parameter
+
+VCM
+
+XP
+
+SetHostLamp 0x000E
+
+Sets the HostLamp in the OP0 to ON, OFF or BINK
+
+Schaltet die Host-Lampe am OP0 auf Ein, Aus oder Blinken
+
+Description
+
+Beschreibung
+
+0x000E (14)
+0x000E0000 (0) = successful, no error
+0x000E0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+Mode for HostLamp:
+0 = OFF
+X
+1 = ON
+2 = BLINK
+
+24.03.2017
+
+0x000E (14)
+0x000E0000 (0) = erfolgreich, kein Fehler
+0x000E0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Modus der HostLampe:
+0 = AUS
+1 = AN
+2 = BLINKEN
+
+Page 50 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Mode
+
+DBW552
+
+X
+
+X
+
+X
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+
+Created from PD Controls
+
+IN/OUT
+
+IN
+
+X
+
+HC
+
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+DBW100
+IN
+X
+
+Parameter
+
+VCM
+
+XP
+
+Standby 0x000F
+
+Sets the machine in standby mode or wakes it up
+
+Setzt die Maschine in den Standby-Modus oder wieder in
+Betriebsbereitschaft
+
+Description
+
+Beschreibung
+
+0x000F (15)
+0x000F0000 (0) = successful, no error
+0x000F0001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+mode:
+X 0 = switch to standby mode
+1 = wake up
+
+24.03.2017
+
+0x000F (15)
+0x000F0000 (0) = erfolgreich, kein Fehler
+0x000F0001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Anforderung:
+0 = in Zustand Standby schalten
+1 = in Zustand Betriebsbereit schalten
+
+Page 51 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Response
+
+DBD4
+
+HI
+PosLightFrom
+PosLightTo
+DepthLightFrom
+DepthLightTo
+
+DBW100
+DBW130
+DBW132
+DBW134
+DBW136
+
+IN/OUT X
+X
+OUT
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+
+XPcrane
+
+DBW2
+
+XPlus
+
+CMD
+
+XPmultiple
+
+IN/OUT
+
+XP
+
+Tag
+
+VCM
+
+Parameter
+
+HC
+
+SetPosLamp 0x0010
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+
+Sets the position and depth lamps
+
+Schaltet die Positions- und Tiefenanzeige
+
+Description
+
+Beschreibung
+
+0x0010 (16)
+0x00100000 (0) = successful, no error
+0x00100001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+number of the first light of the range to be switched on *1
+number of the last light of the range to be switched on *1
+number of the first light of the range to be switched on *1
+number of the last light of the range to be switched on *1
+
+0x0010 (16)
+0x00100000 (0) = erfolgreich, kein Fehler
+0x00100001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Nummer der ersten Lampe des Bereiches der angeschatet werden soll *1
+Nummer der letzten Lampe des Bereiches der angeschatet werden soll *1
+Nummer der ersten Lampe des Bereiches der angeschatet werden soll *1
+Nummer der letzten Lampe des Bereiches der angeschatet werden soll *1
+
+*1 Examples for controling the position or depth indicator, see the chapter "Examples of the position indicators" and "Examples of the depth indicators".
+*1 Beispiele zur Schaltung der Positions- oder Tiefenanzeige finden im Kapitel "Examples of the position indicators" und "Examples of the depth indicators".
+
+Created from PD Controls
+
+24.03.2017
+
+Page 52 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Response
+
+DBD4
+
+IN/OUT X
+X
+OUT
+
+HI
+TrayRequest
+
+DBW100
+DBD560
+
+IN
+IN
+
+TrayShelf
+
+DBW564
+
+OUT
+
+TraySide
+TrayHeight
+TraySegment
+TrayWeight
+
+DBW568
+DBW572
+DBW570
+DBW574
+
+OUT
+OUT
+OUT
+OUT
+
+TrayState
+
+DBW610
+
+OUT
+
+X
+X
+X
+
+X
+
+DBW612
+
+Created from PD Controls
+
+OUT
+
+X
+
+0x0011 (17)
+0x00110000 (0) = successful, no error
+0x00110001 (1) = parameter HI invalid
+0x0011001A (26) = no valid tray number
+Hostidentification of the selected access opening
+traynumber for which the data was requested
+
+0x0011 (17)
+0x00110000 (0) = erfolgreich, kein Fehler
+0x00110001 (1) = Parameter HI ungültig
+0x0011001A (26) = keine gültige Tablarnummer
+Hostidentifizierung der gewählten Bedienöffnung
+Nummer des Tablars für das die Daten angefragt werden
+Nummer des Lagerwinkels, auf dem sich das Tablar befindet (0 wenn das Tablar
+nicht in der Maschine ist)
+1 = vorne, 2 = hinten
+Höhe des Tablars in 25mm Schritten (z.B. 5 = 125mm)
+Nummer des Segments in dem sich das Tablar befindet
+Zuladung in Kg
+0 = undefiniert
+1 = Tablar befindes sich auf normalem Lagerwinkel
+2 = Tablar befindet sich in einer Bedienöffnung (siehe auch TrayHostID)
+3 = Tablar befindet sich in einer Transfer-Einheit (siehe auch TrayHostID)
+4 = Tablar befindet sich auf dem Lift/Extractor
+5 = Tablar befindet sich auf einem Tablarauszug
+1 = Tablar befindes sich auf normalem Lagerwinkel
+2 = Tablar befindet sich in einer Bedienöffnung (siehe auch TrayHostID)
+HostID der Bedienöffnung in der sich das Tablar befindet
+(nur gültig wenn TrayState 2 oder 3 ist)
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X number of the shelf on which the tray is located (0 if tray is not in machine)
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+TrayHostID
+
+Beschreibung
+
+XPcrane
+
+DBW2
+
+Description
+
+XPlus
+
+CMD
+
+Fragt die Eigenschaften eines Tablars in der Tablar-Tabelle ab
+
+XPmultiple
+
+IN/OUT
+
+Reads the attributes of a tray
+
+XP
+
+Tag
+
+VCM
+
+Parameter
+
+HC
+
+TrayInfo 0x0011
+
+1 = front, 2 = rear
+height of the tray in steps of 25mm (e.g. 5 = 125mm)
+
+number of the segment in which the tray is located
+weight of the tray in Kg
+0 = unknown
+1 = Tray is on normal shelf in machine
+2 = tray is in access opening (see also TrayHostID)
+X
+3 = tray is in transfer unit (see also TrayHostID)
+4 = tray is on lift/extractor
+5 = tray is on extraction table
+1 = Tray is on normal shelf in machine
+2 = tray is in access opening (see also TrayHostID)
+HostID of access opening in which the tray is located
+X
+(only valid if TrayState is 2 or 3)
+
+24.03.2017
+
+Page 53 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+ErrorNumber
+
+DBW566
+
+X
+
+X
+
+X
+
+Tag
+
+CMD
+
+DBW2
+
+Response
+
+Created from PD Controls
+
+IN/OUT
+
+IN
+
+X
+
+HC
+
+HI
+
+IN/OUT X
+X
+DBD4
+OUT
+X
+X
+DBW100
+IN
+X
+
+Parameter
+
+VCM
+
+XP
+
+DisplayError 0x0012
+
+Displays an error in the HMI
+
+Zeigt einen Fehler auf dem HMI an
+
+Description
+
+Beschreibung
+
+0x0012 (18)
+0x00120000 (0) = successful, no error
+0x00120001 (1) = parameter HI invalid
+0x0012001D (29) = ErrorNumber invalid
+Hostidentification of the selected access opening
+error number which should be displayed
+X
+(only the numbers 1801, 2105 and 2112 are allowed)
+
+24.03.2017
+
+0x0012 (18)
+0x00120000 (0) = erfolgreich, kein Fehler
+0x00120001 (1) = HI ungültig
+0x0012001D (29) = Fehlernummer nicht zulässig
+Hostidentifizierung der gewählten Bedienöffnung
+Fehlernummer, die angezeigt werden soll
+(es sind nur die Nummern 1801, 2105 und 2112 erlaubt)
+
+Page 54 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+HI
+ShelvesOccupied
+ShevesOverall
+ShelvesOptiFree
+ShelvesFixFree
+StorageMaxHeight
+ShuttleFilled
+CurrentLoadFront
+CurrentLoadRear
+DataReady
+
+DBW100
+DBD576
+DBD580
+DBD584
+DBD588
+DBW592
+DBW594
+DBD596
+DBD600
+DBW604
+
+IN
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+
+Created from PD Controls
+
+XPcrane
+
+DBW2
+
+XPlus
+
+CMD
+
+XPmultiple
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+StorageStatistic 0x0013
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+Reads the storage statistics of an unit
+
+Liest den Beladungsgrad des Gerätes aus
+
+Description
+
+Beschreibung
+
+0x0013 (19)
+0x00130000 (0) = successful, no error
+0x00130001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+number of occipied shelves
+total number of shelves in machine
+
+0x0013 (19)
+0x00130000 (0) = erfolgreich, kein Fehler
+0x00130001 (1) = Parameter HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Anzahl der belegten Lagerwinkel im Gerät
+Gesamtanzahl der Lagerwinkel im Gerät
+Anzahl freier Lagerwinkel für optimierte Lagerung
+Anzahl freier Lagerwinkel für Festplatz-Lagerung
+maximale Höhe die eingelagert werden kann (größter freier Bereich)
+Füllgrad in Prozent
+aktuelle Zuladung auf der Vorderseite
+aktuelle Zuladung auf der Rückseite
+alle OUT-Parameter sind nur gültig, wenn DataReady 1 ist
+
+number of free shelves which are reserved of optimized storage
+
+number of free shelves which are reserved of fix storage
+maximum height which can be stored (largest free block)
+occupancy rate of the unit in percent
+net weight in front side of unit
+net weight in rear side of unit
+all OUT parameters of StorageStatistic are only valid if DataReady is 1
+
+24.03.2017
+
+Page 55 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+IN
+
+X
+
+X
+
+X
+
+Tag
+
+IN/OUT
+
+CMD
+
+DBW2
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+HI
+
+DBW100
+
+Mode
+
+DBW606
+
+HC
+
+IN
+
+X
+X
+X
+X
+
+Parameter
+
+VCM
+
+XP
+
+StorageCompression 0x0014
+
+Storage compression to get larger free coherent storage areas
+
+Lagerplatzkomprimierung um größere zusammenhängende freie
+Bereiche zu schaffen
+
+Description
+
+Beschreibung
+
+0x0014 (20)
+0x00140000 (0) = successful, no error
+0x00140001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+mode: *1
+X 0 = stop compression
+1 = start compression
+
+0x0014 (20)
+0x00140000 (0) = erfolgreich, kein Fehler
+0x00140001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+Anforderung: *1
+0 = Komprimierung anhalten
+1 = Komprimierung starten
+
+*1 Ist die Komprimierung gestartet, muss der Status mit GetDoorStatus zyklisch angefragt werde. Bei aktiver Komprimierung ist das flag MachineBusy = 1. Bei nicht aktiver/unterbrochener Komprimierung ist das flag
+MachineBusy = 0.
+*1 If the compression is started, command GetDoorStatus must be requested cyclically. If the compression is running, the flag MachineBusy is 1. If the compression is finish or stopped, the flag MachineBusy is 0.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 56 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+Beschreibung
+
+XPcrane
+
+DBW2
+
+Description
+
+XPlus
+
+CMD
+
+Transferiert ein Tablar von einer Bedienöffnung in eine andere
+
+XPmultiple
+
+IN/OUT
+
+Transferes a tray from an access opening to another one
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+TrayTransfer 0x0015
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X
+X
+
+X
+X
+
+X
+X
+
+0x0015 (21)
+0x00150000 (0) = successful, no error
+0x00150001 (1) = parameter HI invalid
+0x00150004 (4) = tray not in start access opening
+0x00150007 (7) = parameter LevelLower invalid
+0x00150008 (8) = parameter LevelUpper invalid
+0x00150009 (9) = parameter TrayLower and TrayUpper are both valid and unequal
+X
+to 0
+X 0x0015000A (10) = TrayLower not in tray table
+X 0x0015000B (11) = TrayLower in tray-table but not in machine
+
+X
+
+X
+
+X
+
+X 0x0015000C (12) = TrayLower in other opening or on wrong level in own opening
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X 0x00150016 (22) = TrayUpper in other opening or on wrong level in own opening
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+0x0015000E (14) = LevelLower in destination opening is occupied with a tray
+0x0015000F (15) = LevelUpper in destination opening is occupied with a tray
+0x00150014 (20) = TrayUpper not in tray table
+0x00150015 (21) = TrayUpper in tray table but not in machine
+
+HI
+DestHI
+
+DBW100
+DBW608
+
+IN
+IN
+
+X
+X
+X
+X
+X
+
+TrayLower
+
+DBD126
+
+IN
+
+X
+
+X
+
+X
+
+LevelLower
+
+DBD122
+
+IN
+
+X
+
+X
+
+X
+
+Level to place tray on in the the destination opening
+X (only valid for Ergonomic height / dual access)
+(If LevelLower is not valid the lower level set in the control will be taken)
+
+TrayUpper
+
+DBD518
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+LevelUpper
+
+DBD522
+
+IN
+
+X
+
+X
+
+X
+
+Level to place tray on in the the destination opening
+X (only valid for Ergonomic height / dual access)
+(If LevelLower is not valid the lower level set in the control will be taken)
+
+Created from PD Controls
+
+0x0015001B (27) = access opening not initialized
+0x0015001C (28) = robot access active
+0x0015001F (31) = HI of destination access opening invalid
+Hostidentification of the selected source access opening
+Host identification of the selected destination opening
+Number of the Tray which should be transferred to the lower level in the
+X
+destination access opening
+
+Number of the Tray which should be transferred to the upper level in the
+destination access opening
+
+24.03.2017
+
+0x0015 (3)
+0x00150000 (0) = erfolgreich, kein Fehler
+0x00150001 (1) = Parameter HI ungültig
+0x00150004 (4) = Tablar nicht in Start-Bedienöffnung
+0x00150007 (7) = Parameter LevelLower ungültig
+0x00150008 (8) = Parameter LevelUpper ungültig
+0x00150009 (9) = Parameter TrayLower und TrayUpper sind beide gültig und
+ungleich 0
+0x0015000A (10) = TrayLower nicht in Tablar-Tabelle
+0x0015000B (11) = TrayLower in Tablar-Tabelle aber nicht in Maschine
+0x0015000C (12) = TrayLower in anderer Bedienöffnung oder auf falscher Ebene in
+der eigenen Bedienöffnung
+0x0015000E (14) = LevelLower in Zielentnahme belegt durch Tablar
+0x0015000F (15) = LevelUpper in Zielentnahme belegt durch Tablar
+0x00150014 (20) = TrayUpper nicht in Tablar-Tabelle
+0x00150015 (21) = TrayUpper in Tablar-Tabelle aber nicht in der Maschine
+0x00150016 (22) = TrayUpper in anderer Bedienöffnung oder auf falscher Ebene in
+eigener Bedienöffnung
+0x0015001B (27) = Bedienöffnung nicht initialisiert
+0x0015001C (28) = Roboterzugriff ist momentan aktiv
+0x0015001F (31) = Hi der Ziel-Bedienöffnung ungültig
+Hostidentifizierung der ausgewählten Start-Bedienöffung
+Hostidentifizierung der ausgewählten Ziel-Bedienöffung
+Nummer des Tablars, das in die untere Ebene der Ziel-Bedienöffnung transferriert
+werden soll
+Ebene in der Ziel-Bedienöffnung auf die das Tablar gebracht werden soll
+(nur gültig bei Ergonomische Höhe / Doppelentnahme)
+(Wenn LevelLower ungültig ist wird die voreingestellte Ebene der Steuerung
+verwendet)
+Nummer des Tablars, das in die obere Ebene der Ziel-Bedienöffnung transferriert
+werden soll
+Ebene in der Ziel-Bedienöffnung auf die das Tablar gebracht werden soll
+(nur gültig bei Ergonomische Höhe / Doppelentnahme)
+(Wenn LevelUpper ungültig ist wird die voreingestellte Ebene der Steuerung
+verwendet)
+
+Page 57 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Tag
+
+IN/OUT
+
+CMD
+
+DBW2
+
+Response
+
+DBD4
+
+HI
+AlphaText1
+AlphaText2
+AlphaText3
+AlphaText4
+PreInputText
+DataField1
+DataFieldTitle1
+DataField2
+DataFieldTitle2
+DataField3
+DataFieldTitle3
+DataField4
+DataFieldTitle4
+
+DBW100
+DBB154
+DBB176
+DBB198
+DBB220
+DBB436
+DBB324
+DBB338
+DBB352
+DBB366
+DBB380
+DBB394
+DBB408
+DBB422
+
+IN/OUT X
+X
+OUT
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+IN
+X
+
+Mode
+
+DBW550
+
+IN
+
+PosLightFrom
+PosLightTo
+DepthLightFrom
+DepthLightTo
+
+DBW130
+DBW132
+DBW134
+DBW136
+
+IN
+IN
+IN
+IN
+
+VCM
+
+Parameter
+
+HC
+
+XP
+
+SetHMIandLamps 0x0016
+
+Combination of the commands SetAlphaText, SetInputText,
+SetDataText, SetPosLamp and SetHostLamp
+
+Kombination aus den Kommandos SetAlphaText, SetInputText,
+SetDataText, SetPosLamp und SetHostLamp
+
+Description
+
+Beschreibung
+
+0x0016 (22)
+0x00160000 (0) = successful, no error
+0x00160001 (1) = parameter HI invalid
+Hostidentification of the selected access opening
+1st line of InfoText (up to 20 char)
+2nd line of InfoText (up to 20 char)
+3rd line of InfoText (up to 20 char)
+4th line of InfoText (up to 20 char)
+Preset of the input field (up to 60 characters)
+text for display in 1st datafield (e.g. the traynumber) (up to 12 characters)
+title for the 1st datafield (e.g. "TRAY") (up to 12 characters)
+text for display in 2nd datafield (e.g. the position) (up to 12 characters)
+title for the 2nd datafield (e.g. "POS") (up to 12 characters)
+text for display in 3rd datafield (e.g. the depth) (up to 12 characters)
+title for the 3rd datafield (e.g. "DEPTH") (up to 12 characters)
+text for display in 4th datafield (e.g. the quantity) (up to 12 characters)
+title for the 4th datafield (e.g. "QUANTITY") (up to 12 characters)
+Mode for HostLamp:
+0 = OFF
+1 = ON
+2 = BLINK
+number of the first light of the range to be switched on
+number of the last light of the range to be switched on *1
+number of the first light of the range to be switched on
+number of the last light of the range to be switched on *1
+
+0x0016 (22)
+0x00160000 (0) = erfolgreich, kein Fehler
+0x00160001 (1) = HI ungültig
+Hostidentifizierung der gewählten Bedienöffnung
+1. Zeile des InfoText (bis max. 20 Zeichen)
+2. Zeile des InfoText (bis max. 20 Zeichen)
+3. Zeile des InfoText (bis max. 20 Zeichen)
+4. Zeile des InfoText (bis max. 20 Zeichen)
+Vorbelegung des Eingabefeldes (bis max. 60 Zeichen)
+Text zur Anzeige im 1. Datenfeld (z.B. die Tablarnummer) (max. 12 Zeichen)
+Titel des 1. Datenfeldes (z.B. "TABLAR") (max. 12 Zeichen)
+Text zur Anzeige im 2. Datenfeld (z.B. die Position) (max. 12 Zeichen)
+Titel des 2. Datenfeldes (z.B. "POS") (max. 12 Zeichen)
+Text der im 3. Datenfeld dargestellt wird (z.B. die Tiefe) (max. 12 Zeichen)
+Titel des 3. Datenfeldes (z.B. "TIEFE") (max. 12 Zeichen)
+Text der im 4. Datenfeld dargestellt wird (z.B. die Menge) (max. 12 Zeichen)
+Titel des 4. Datenfeldes (z.B. "MENGE") (max. 12 Zeichen)
+Modus der HostLampe:
+0 = AUS
+1 = AN
+2 = BLINKEN
+Nummer der ersten Lampe des Bereiches der angeschatet werden soll
+Nummer der letzten Lampe des Bereiches der angeschatet werden soll *1
+Nummer der ersten Lampe des Bereiches der angeschatet werden soll
+Nummer der letzten Lampe des Bereiches der angeschatet werden soll *1
+
+*1 Examples for controling the position or depth indicator, see the chapter "Examples of the position indicators" and "Examples of the depth indicators".
+*1 Beispiele zur Schaltung der Positions- oder Tiefenanzeige finden im Kapitel "Examples of the position indicators" und "Examples of the depth indicators".
+
+Created from PD Controls
+
+24.03.2017
+
+Page 58 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Response
+
+HI
+Mode
+
+IN/OUT X
+X
+X
+DBD4
+OUT
+X
+X
+X
+DBW100
+IN
+X
+DBW640
+IN
+X
+
+Created from PD Controls
+
+XPcrane
+
+XPlus
+
+DBW2
+
+XPmultiple
+
+CMD
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+MoveDoor 0x0017
+
+close / open the automatic door
+
+Automatische Schiebetür öffnen / schließen
+
+Description
+
+Beschreibung
+
+0x0017 (23)
+0x00170000 (0) = successful, no error
+0x00170001 (1) = parameter HI invalid
+0x0017001B (27) = access opening not initialized
+0x00170028 (40) = automatic door not available
+0x00170029 (41) = unknown command
+Hostidentification of the selected access opening
+mode 1 = door open, 2= door close
+
+0x0017 (23)
+0x00170000 (0) = erfolgreich, kein Fehler
+0x00170001 (1) = HI ungültig
+0x0017001B (27) = Bedienöffnung nicht initialisiert
+0x00170028 (40) = keine automatische Schiebetür
+0x00170029 (41) = unbekannter Befehl
+Hostidentifizierung der gewählten Bedienöffnung
+Betriebsart 1 = Schiebetür öffnen, 2= Schiebetür schließen
+
+24.03.2017
+
+Page 59 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+Response
+
+DBD4
+
+OUT
+
+HI
+
+DBW100
+
+IN
+
+Created from PD Controls
+
+XPcrane
+
+DBW2
+
+XPlus
+
+CMD
+
+XPmultiple
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+ReleaseTray 0x0018
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+Release tray - Move tray out of the fingerhold or unlock tray or
+tranport tray into the access opening
+
+Tablar freigeben - Tablar aus Fingerhold fahren oder Tablar
+entriegeln oder Tablar einfördern
+
+Description
+
+Beschreibung
+
+0x0018 (24)
+0x00180000 (0) = successful, no error
+0x00180001 (1) = parameter HI invalid
+0x00180004 (4) = no tray in access openig
+0x0018001B (27) = access opening not initialized
+0x0018001C (28) = robot access active
+Hostidentification of the selected access opening
+
+0x0018 (24)
+0x00180000 (0) = erfolgreich, kein Fehler
+0x00180001 (1) = HI ungültig
+0x00180004 (4) = kein Tablar in der Bedienöffnung
+0x0018001B (27) = Bedienöffnung nicht initialisiert
+0x0018001C (28) = Roboterzugriff ist momentan aktiv
+Hostidentifizierung der gewählten Bedienöffnung
+
+24.03.2017
+
+Page 60 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+HI
+
+XPcrane
+
+Response
+
+IN/OUT X
+X
+X
+DBD4
+OUT
+X
+X
+X
+DBW100
+IN
+X
+
+XPlus
+
+DBW2
+
+XPmultiple
+
+CMD
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+OperatingTime 0x0019
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+Gets operating times of all drives
+
+Ruft Betriebsstunden aller Antriebe ab
+
+Description
+
+Beschreibung
+
+0x0019 (25)
+0x00190000 (0) = successful, no error
+0x00190001 (1) = parameter HI invalid
+0x00190017 (23) = invalid mode
+0x0019001B (27) = access opening not initialized
+
+0x0019 (25)
+0x00190000 (0) = erfolgreich, kein Fehler
+0x00190001 (1) = HI ungültig
+0x00190017 (23) = ungültige Betriebsart
+0x0019001B (27) = Bedienöffnung nicht initialisiert
+
+Hostidentification of the selected access opening
+
+Hostidentifizierung der gewählten Bedienöffnung
+
+Mode
+
+DBW662 IN/OUT X
+
+X
+
+X
+
+X
+
+The following data can be read out in accordance with these operating modes:
+0 = total data
+X
+1 = current data
+2 = data since last service
+
+DrivesType
+MachineHours
+MachineCycles
+LiftHours
+LiftCycles
+ExtractorHours
+ExtractorCycles
+DrivesHours
+DrivesCycles
+BatteryVoltage
+LastService
+NextService
+RemainingTime
+NumOpenings
+
+DBW760
+DBD664
+DBD668
+DBD672
+DBD676
+DBD680
+DBD684
+DBD688
+DBD692
+DBD696
+DBD700
+DBD704
+DBW708
+DBW140
+
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+OUT
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+X
+X
+X
+X
+X
+
+SDRHours
+
+DBD710
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+SDRCycles
+
+DBD714
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+SDFHours
+
+DBD718
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+SDFCycles
+
+DBD722
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Created from PD Controls
+
+X
+X
+X
+
+X
+X
+X
+X
+X
+X
+X
+
+Drives Type
+operating hours of the machine
+operating cycles of the machine
+operating hours of the lift
+operating cycles of the lift
+operating hours of the extractor
+operating cycles of the extractor
+operating hours of the drives
+operating cycles of the drives
+batterery voltage of the PCD3.M9K47
+Date of the last service as UNIX time (UTC0) in [s]
+Date of the next service as UNIX time (UTC0) in [s]
+Remaining time to the next service in [days]
+number of access openings
+operating hours of the available safety front door
+if a valid and existing AO (DBW708)
+operating cycles of the available safety front door
+if a valid and existing AO (DBW708)
+operating hours of the available safety rear door
+if a valid and existing AO (DBW708)
+operating cycles of the available safety rear door
+if a valid and existing AO (DBW708)
+
+24.03.2017
+
+Die nachfolgenden Daten können nach diesen Betriebsarten ausgelesen werden:
+0 = gesamte Daten
+1 = aktuelle Daten
+2 = Daten seit dem letzten Service
+Antriebspaket
+Betriebsstunden der Maschine
+Betriebszyklen der Maschine
+Betriebsstunden des Liftes
+Betriebszyklen des Liftes
+Betriebsstunden des Extraktors
+Betriebszyklen des Extraktors
+Betriebsstunden des Antriebes
+Betriebszyklen des Antriebes
+Batteriespannung der PCD3.M9K47
+Datum des letzten Service als UNIX Zeit (UTC0) in [s]
+Datum des nächsten Service als UNIX Zeit (UTC0) in [s]
+Restliche Teit bis zum nächsten Service
+Anzahl Bedienöffnungen
+Betriebsstunden der vorhanden hinteren Hubtür
+bei gültiger und vorhandener AO (DBW708)
+Betriebszyklen der vorhanden hinteren Hubtür
+bei gültiger und vorhandener AO (DBW708)
+Betriebsstunden der vorhandenen vorderen Hubtür
+bei gültiger und vorhandener AO (DBW708)
+Betriebszyklen der vorhandenen vorderen Hubtür
+bei gültiger und vorhandener AO (DBW708)
+
+Page 61 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+OperatingTime 0x0019
+ATEHours
+
+DBD726
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+ATECycles
+
+DBD730
+
+OUT
+
+X
+
+X
+
+X
+
+X
+
+FirstBeltTensioning
+BeltTensioningIntervall
+NextBeltTensioning
+RemainingCycles
+
+DBD744
+DBD748
+DBD752
+DBD756
+
+OUT
+OUT
+OUT
+OUT
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+X
+X
+X
+X
+
+Gets operating times of all drives
+
+Ruft Betriebsstunden aller Antriebe ab
+
+operating hours of the automatic tray extraction
+if a valid and existing AO (DBW708)
+operating cycles of the automatic tray extraction
+if a valid and existing AO (DBW708)
+first belt tensioning in [cycles]
+further belt tensioning interval in [cycles]
+next belt tensioning in [cycles]
+remaining cycles to the next belt tensioning
+
+Betriebsstunden des vorhandenen automatischen Tablarvollauszug
+bei gültiger und vorhandener AO (DBW708)
+Betriebszyklen des vorhandenen automatischen Tablarvollauszug
+bei gültiger und vorhandener AO (DBW708)
+erster Nachspannen des Zahnriemens in [Zyklen]
+nachfolgende Nachspannen (Intervall) des Zahnriemens in [Zyklen]
+nächstes Nachspannen des Zahnriemens in [Zyklen]
+verbleibende Zyklen bis zum Nachspannen
+
+When the time stamp of the S7 - file formats DT is calculating in the UNIX time the leap years are taken into account. Time zones are not included in the calculating.
+Bei der Umrechnung des Zeitstempel des S7 - Datenformates DT in die UNIX Zeit werden die Schaltjahre mit berücksichtigt. Zeitzonen werden bei der Umrechnung nicht berücksichtigt.
+The data type UInt32 is transmitting as hexadecimal value DWORD by the PLC.
+Der Datentyp UInt32 wird von der SPS als DWORD in einem hexadezimalem Wert übertragen
+UInt32 (DWORD)
+D68D114B hex AND 7FFFFFFF hex = 568D114B hex
+
+Beschreibung
+Zeitstempel als UNIX-Zeit [s] 568D114B hex = 1452085579 dez
+
+Conversion for all opeating times ((double/OP)/100
+Umrechnung für alle Betriebsstunden ((double)BS) / 100
+UInt32 (DWORD)
+80002DB9 AND 7FFFFFFF = 2DB9hex
+2DB9hex = 11705 dez
+
+double
+11705 / 100 = 117,05h
+
+Conversion of the battery voltage ((double)battery voltage)/1000000
+Umrechnung der Batteriespannung ((double)Batteriespannung) / 1000000
+UInt32 (DWORD)
+802DDF1B hex AND 7FFFFFFF hex = 2DDf1B hex
+2DDf1B hex = 3006235 dez
+
+Created from PD Controls
+
+double
+3006235 / 1000000 = 3,006235 V
+
+24.03.2017
+
+Page 62 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPcrane
+
+Simulate system messages
+the bits are set directly by CGI
+
+Simulation von Systemmeldungen
+Die Bits werden direkt via CGI gesetzt
+
+Description
+
+Beschreibung
+
+IN
+
+X
+
+Message 2112 "Process aborted"
+x = 0; generally
+x = 1 … 5; AO1 … AO5
+
+Meldung 2112 "Vorgang abgebrochen"
+x = 0; allgemein
+x = 1…5; AO1 … AO5
+
+DBX644.x
+
+IN
+
+X
+
+Message 2105 "Program error"
+x = 0; generally
+x = 1 … 5; AO1 … AO5
+
+Meldung 2105 "Programmfehler"
+x = 0; allgemein
+x = 1…5; AO1 … AO5
+
+Created from PD Controls
+
+XPlus
+
+DBX642.x
+
+XP
+
+IN/OUT
+
+HC
+
+Tag
+
+VCM
+
+Parameter
+
+XPmultiple
+
+Simulate system message
+
+24.03.2017
+
+Page 63 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+Simulate system messages
+the bits are set directly by CGI
+
+Simulation von Systemmeldungen
+Die Bits werden direkt via CGI gesetzti am 
+
+Description
+
+Beschreibung
+
+X
+
+This parameter generates a 4-digit system messages
+The system message can be changed by the parameter 114.1 at menu 1.4.4 in the
+Service operating within the value range 1400-9000.
+For this mode the parameter 114.0 (Emulation System Message Mode) must have
+the value 0.
+
+Dieser Parameter generiert eine vierstelligen Systemmeldungen
+Die Systemmeldung kann durch den Parameter 114.1 im Menü 1.4.4 im
+Servicebetrieb innerhalb des Wertebereichs von 1400 bis 9000 verändert werden.
+Um diese Funktionalität zu nutzen, muss der Parameter 114.0 (Emulation System
+Message Mode) den Wert 0 haben.
+
+X
+
+This parameter generates a 4-digit system messages
+The system message can be changed by the parameter 114.2 at menu 1.4.4 in the
+Service operating within the value range 1400-9000.
+For this mode the parameter 114.0 (Emulation System Message Mode) must have
+the value 0.
+
+Dieser Parameter generiert eine vierstelligen Systemmeldungen
+Die Systemmeldung kann durch den Parameter 114.2 im Menü 1.4.4 im
+Servicebetrieb innerhalb des Wertebereichs von 1400 bis 9000 verändert werden.
+Um diese Funktionalität zu nutzen, muss der Parameter 114.0 (Emulation System
+Message Mode) den Wert 0 haben.
+
+X
+
+This parameter generates a 4-digit system messages
+The system message can be changed by the parameter 114.3 at menu 1.4.4 in the
+Service operating within the value range 1400-9000.
+For this mode the parameter 114.0 (Emulation System Message Mode) must have
+the value 0.
+
+Dieser Parameter generiert eine vierstelligen Systemmeldungen
+Die Systemmeldung kann durch den Parameter 114.3 im Menü 1.4.4 im
+Servicebetrieb innerhalb des Wertebereichs von 1400 bis 9000 verändert werden.
+Um diese Funktionalität zu nutzen, muss der Parameter 114.0 (Emulation System
+Message Mode) den Wert 0 haben.
+
+X
+
+This parameter generates a 4-digit system messages
+The system message can be changed by the parameter 114.4 at menu 1.4.4 in the
+Service operating within the value range 1400-9000.
+For this mode the parameter 114.0 (Emulation System Message Mode) must have
+the value 0.
+
+Dieser Parameter generiert eine vierstelligen Systemmeldungen
+Die Systemmeldung kann durch den Parameter 114.4 im Menü 1.4.4 im
+Servicebetrieb innerhalb des Wertebereichs von 1400 bis 9000 verändert werden.
+Um diese Funktionalität zu nutzen, muss der Parameter 114.0 (Emulation System
+Message Mode) den Wert 0 haben.
+Dieser Parameter generiert eine vierstelligen Systemmeldungen
+Die Systemmeldung kann durch den Parameter 114.5 im Menü 1.4.4 im
+Servicebetrieb innerhalb des Wertebereichs von 1400 bis 9000 verändert werden.
+Um diese Funktionalität zu nutzen, muss der Parameter 114.0 (Emulation System
+Message Mode) den Wert 0 haben.
+
+Message_114_1
+
+Message_114_2
+
+Message_114_3
+
+Message_114_4
+
+DBX734.0
+
+DBX734.1
+
+DBX734.2
+
+DBX734.3
+
+IN
+
+IN
+
+IN
+
+IN
+
+XPcrane
+
+XPlus
+
+XPmultiple
+
+IN/OUT
+
+XP
+
+Tag
+
+HC
+
+Parameter
+
+VCM
+
+Simulate system message
+
+Message_114_5
+
+DBX734.4
+
+IN
+
+X
+
+This parameter generates a 4-digit system messages
+The system message can be changed by the parameter 114.5 at menu 1.4.4 in the
+Service operating within the value range 1400-9000.
+For this mode the parameter 114.0 (Emulation System Message Mode) must have
+the value 0.
+
+AO1_message_enable
+
+DBX734.5
+
+IN
+
+X
+
+This parameter activates the system message at the HMI of control 1st access
+opening, wich was set with the parameters DBX734.1 . . DBX734.5.
+
+Dieser Parameter aktiviert im HMI der 1. Bedienöffnung die Systemmeldung, die
+mit den Parameter DBX734.1 . . DBX734.5 gesetzt wurden.
+
+AO2_message_enable
+
+DBX734.6
+
+IN
+
+X
+
+This parameter activates the system message at the HMI of control 2nd access
+opening, wich was set with the parameters DBX734.1 . . DBX734.5.
+
+Dieser Parameter aktiviert im HMI der 2. Bedienöffnung die Systemmeldung, die
+mit den Parameter DBX734.1 . . DBX734.5 gesetzt wurden.
+
+Created from PD Controls
+
+24.03.2017
+
+Page 64 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+IN/OUT
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+Value
+Wert
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8005h
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8000h
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8002h
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8000h
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+800Dh
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+800Dh
+
+PosLightFrom
+
+DBW130
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+PosLightTo
+
+DBW132
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+Created from PD Controls
+
+HC
+
+Tag
+
+VCM
+
+Parameter
+
+XP
+
+Examples of the position indicators
+Description
+PosLightFrom
+The positions indicators 3, 4 and 5 are shining
+<
+PosLightTo
+PosLightFrom
+The position indicator 3 is shining
+=
+PosLightTo
+PosLightFrom
+The position indicator 3 is shining
+=
+8003h
+PosLightFrom
+The position indicator 3 is shining
+>
+PosLightTo
+PosLightFrom
+All position indicators are off
+>
+PosLightTo
+PosLightFrom
+All position indicators are off
+=
+8000h
+PosLightFrom
+All position indicators are off
+>
+max. lamps
+PosLightTo
+All position indicators are off
+>
+max. lamps
+invalid
+value
+
+The position indicators do not change.
+The previous state is maintained.
+
+24.03.2017
+
+Beschreibung
+
+Es leuchtet die Position 3, 4 und 5
+
+Es leuchtet die Position 3
+
+Es leuchtet die Position 3
+
+Es leuchtet die Position 3
+
+Positionsanzeige geht aus
+
+Positionsanzeige geht aus
+
+Positionsanzeige geht aus
+
+Positionsanzeige geht aus
+Die Positionsanzeige verändert sich nicht.
+Der bisherige Zustand bleibt erhalten.
+
+Page 65 of 72
+
+C3000 / Logicontrol
+
+HOST CGI - Interface
+
+... for applications worldwide
+
+XPmultiple
+
+XPlus
+
+XPcrane
+
+Value
+Wert
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8005h
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8000h
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8003h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8002h
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+8000h
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+800Dh
+
+DepthLightFrom
+
+DBW134
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+invalid
+
+DepthLightTo
+
+DBW136
+
+IN
+
+X
+
+X
+
+X
+
+X
+
+X
+
+Created from PD Controls
+
+HC
+
+IN/OUT
+
+Parameter
+
+VCM
+
+Tag
+
+XP
+
+Examples of the depth indicators
+
+800Dh
+
+DepthLightFrom
+<
+DepthLightTo
+DepthLightFrom
+=
+DepthLightTo
+PosLightFrom
+=
+8003h
+DepthLightFrom
+<
+DepthLightTo
+DepthLightFrom
+>
+DepthLightTo
+DepthLightFrom
+=
+8000h
+DepthLightFrom
+>
+max. lamps
+DepthLightTo
+>
+max. lamps
+invalid
+value
+
+Description
+
+Beschreibung
+
+The depth indicators 3, 4 and 5 are shining
+
+Es leuchtet die Position 3, 4 und 5
+
+The depth indicator 3 is shining
+
+Es leuchtet die Position 3
+
+The depth indicator 3 is shining
+
+Es leuchtet die Position 3
+
+The depth indicator 3 is shining
+
+Es leuchtet die Position 3
+
+All depth indicators are off
+
+Positionsanzeige geht aus
+
+All depth indicators are off
+
+Positionsanzeige geht aus
+
+All depth indicators are off
+
+Positionsanzeige geht aus
+
+All depth indicators are off
+
+Positionsanzeige geht aus
+
+The depth indicators do not change.
+The previous state is maintained.
+
+Die Positionsanzeige verändert sich nicht.
+Der bisherige Zustand bleibt erhalten.
+
+24.03.2017
+
+Page 66 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 67 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 68 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 69 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 70 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 71 of 72
+
+HOST CGI - Interface
+
+C3000 / Logicontrol
+... for applications worldwide
+
+Created from PD Controls
+
+24.03.2017
+
+Page 72 of 72
+
+

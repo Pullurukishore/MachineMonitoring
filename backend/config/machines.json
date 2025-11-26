@@ -1,0 +1,74 @@
+{
+  "production": {
+    "description": "Production machine configuration - Update IPs to match your network",
+    "machines": [
+      {
+        "id": "Kardex C3000-1",
+        "type": "C3000",
+        "ip": "192.168.1.101",
+        "httpPort": 80,
+        "udpPort": 2003,
+        "location": "Production Line A",
+        "description": "Primary C3000 storage system"
+      },
+      {
+        "id": "Kardex C3000-2", 
+        "type": "C3000",
+        "ip": "192.168.1.102",
+        "httpPort": 80,
+        "udpPort": 2003,
+        "location": "Production Line B",
+        "description": "Secondary C3000 storage system"
+      },
+      {
+        "id": "Kardex C3000-3",
+        "type": "C3000", 
+        "ip": "192.168.1.103",
+        "httpPort": 80,
+        "udpPort": 2003,
+        "location": "Production Line C",
+        "description": "Tertiary C3000 storage system"
+      },
+      {
+        "id": "Kardex C3000-4",
+        "type": "C3000",
+        "ip": "192.168.1.104", 
+        "httpPort": 80,
+        "udpPort": 2003,
+        "location": "Production Line D",
+        "description": "Fourth C3000 storage system"
+      },
+      {
+        "id": "Kardex C3000-5",
+        "type": "C3000",
+        "ip": "192.168.1.105",
+        "httpPort": 80,
+        "udpPort": 2003,
+        "location": "Production Line E", 
+        "description": "Fifth C3000 storage system"
+      },
+      {
+        "id": "Kardex C2000-1",
+        "type": "C2000",
+        "ip": "192.168.1.201",
+        "udpPort": 2003,
+        "location": "Legacy System",
+        "description": "C2000 legacy storage system"
+      }
+    ]
+  },
+  "development": {
+    "description": "Development/testing configuration",
+    "machines": [
+      {
+        "id": "Test C3000-1",
+        "type": "C3000", 
+        "ip": "127.0.0.1",
+        "httpPort": 8080,
+        "udpPort": 2003,
+        "location": "Test Lab",
+        "description": "Local test machine"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3780 @@
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+Host Dialogue - Ethernet
+TCP/IP - Interface
+T3 - Protocol
+For all Systems
+
+ETHERNET
+
+ID-No.: 135490.1
+
+TCPIP_V1.14
+
+August 2008
+
+Page 1 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+Declaration
+
+©
+
+Copyright by Bellheimer Metallwerk GmbH
+Kardex-Platz, D - 76756 Bellheim / Pfalz
+
+All rights are reserved world-wide.
+This User Manual can only be printed or copied – even in extracts - with the express and
+written authorisation of Bellheimer Metallwerk GmbH.
+Each form of copying, distribution or medium of data storage storing of data carriers which
+has not been authorised by Bellheimer Metallwerk GmbH is a violation of the valid copyright
+and subject to legal action. We reserve the right to make technical alterations without prior
+announcement.
+Contents, layout and production of this documentation are the responsibility of Bellheimer
+Metallwerk GmbH.
+Microsoft Windows and the Windows logo are either registered trademarks of the Microsoft
+Corporation. The naming of products is intended solely for information purposes and does
+not represent misuse of a trade name. All passages in this text which relate to Microsoft
+products are not text passages of the original Microsoft software documentation.
+
+Disclaimer
+Bellheimer Metallwerk GmbH makes no representations or warranties with respect to the
+contents hereof and specifically disclaims any implied warranties of merchantability or fitness
+for any particular purpose.
+
+Page 2 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+History
+Revision Version
+
+Release date
+
+1.12
+
+Start version
+
+July 2003
+
+1.13
+
+Short modifications
+
+July 2003
+
+1.14
+
+Extensions telegram “V”
+
+August 2008
+
+Available with Firmware
+The TCP/IP – Interface is implemented in the Firmware with following Versions, or higher:
+System
+
+Firmware-Version
+
+Freigabedatum
+
+Shuttle – XP
+
+04.00.00-00
+
+September 2003
+
+Shuttle – NT
+
+02.05.00-00
+
+Vertical Carousel
+
+05.04.00-00
+
+TCPIP_V1.14
+
+August 2008
+
+Page 3 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+1
+
+2
+
+3
+
+Transmission Procedure __________________________________________________ 6
+1.1
+
+TCP-Protocol – Reliability __________________________________________________ 6
+
+1.2
+
+IP-Protocol_______________________________________________________________ 6
+
+1.3
+
+Connection principle_______________________________________________________ 7
+
+1.4
+
+Principle interfacing between Administration System and Storage System __________ 7
+
+Application-Protocol _____________________________________________________ 8
+2.1
+
+Data transmission – Telegram head (Header), User Data ________________________ 8
+
+2.2
+
+Definition of the Header-Data-Fields _________________________________________ 9
+
+User Data ______________________________________________________________ 9
+3.1
+
+Definition of the user data fields _____________________________________________ 9
+
+3.2
+
+Table of commands from LV-System to control _______________________________ 10
+
+3.2.1
+3.2.2
+3.2.3
+3.2.4
+3.2.5
+3.2.6
+3.2.7
+3.2.8
+3.2.9
+3.2.10
+3.2.11
+3.2.12
+3.2.13
+3.2.14
+3.2.15
+3.2.16
+3.2.17
+3.2.18
+
+Data line transfer to communication buffer (E1 / E2) ______________________________ 11
+Deletion of alphanumeric display ______________________________________________ 12
+Deletion of the processed data lines of E-buffers __________________________________ 12
+Deletion of data lines to be processed ___________________________________________ 12
+Deletion of all data in E-buffers ________________________________________________ 12
+Request of the processed E-buffer-data lines _____________________________________ 12
+Starting the unit by computer _________________________________________________ 12
+Start after release of a safety device ____________________________________________ 12
+Request of the E-buffer status _________________________________________________ 12
+Information output directly on alphanumeric display______________________________ 12
+Release of the unit after E-command____________________________________________ 12
+Data line transmission to the automatic start buffer _______________________________ 12
+Request of the processed automatic start data line ________________________________ 12
+Direct start without buffer entry _______________________________________________ 12
+Extended function calls_______________________________________________________ 12
+Request of unit status ________________________________________________________ 12
+Request of the unit status for double access / station _______________________________ 12
+Control of functions „Double access“ and „station“ _______________________________ 12
+
+3.3
+
+Report Message Telegrams ________________________________________________ 12
+
+3.4
+
+Table of commands from the control to the LV-System _________________________ 12
+
+3.4.1
+3.4.2
+
+Unit status – automatically after status change ___________________________________ 12
+Access opening status – automatically after Status change __________________________ 12
+
+4
+
+International Character Set (7-Bit-ASCII)___________________________________ 12
+
+5
+
+Settings Ethernet Interface _______________________________________________ 12
+
+6
+
+5.1
+
+Initialization of the interface in the unit control (MAC-Address) _________________ 12
+
+5.2
+
+Selection Transmission Protocol ____________________________________________ 12
+
+5.3
+
+Addressing of the Ethernet Interfaces _______________________________________ 12
+
+5.4
+
+General items concerning the IP-address _____________________________________ 12
+
+5.5
+
+Set up the Ethernet Interface_______________________________________________ 12
+
+5.6
+
+Settings of the identification of the unit/access opening _________________________ 12
+
+Connection Test (PING) _________________________________________________ 12
+
+Page 4 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+7
+
+Hardware Description ___________________________________________________ 12
+7.1
+
+Connections of Control C2000______________________________________________ 12
+
+7.2
+
+Pin configuration Ethernet-Interface ________________________________________ 12
+
+7.3
+
+Networking with Hub (Ethernet-star distributor)______________________________ 12
+
+TCPIP_V1.14
+
+August 2008
+
+Page 5 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+1 Transmission Procedure
+
+The connection between the superior host system (LVS) and the unit control C2000 is based
+on the TCP/IP Protocol. The access to the TCP/IP-Network is made via the Socket-Interface
+(level 4, acc. to the OSI-reference model). Services for call set-up / termination, the secured
+transmission / receipt of telegrams are also provided there. Thus the application protocol can
+be executed very easily.
+The used protocol stack on the part of the C2000 largely corresponds to specification BSD
+4.4.
+
+1.1
+
+TCP-Protocol – Reliability
+
+Transmission Control Protocol (TCP) offers a secured data exchange, i.e. transmission
+errors are detected at the TCP-level and corrected, resp. makes sure, that the telegram
+reaches the right receiver.
+Despite the „safe“ connection, every single telegram is provided on the application level with
+a receipt (not to be mixed up with a „ready“-message of e. g. a transport order) !
+
+1.2
+
+IP-Protocol
+
+The access to the TCP/IP-network is controlled via the address of the Internet-Protocol (IP)
+and the corresponding Port number.
+The Port number under which the connection is set up, must be defined in every application,
+i. e. must be coordinated with the relevant network-administrator.
+
+Page 6 of 42
+
+Receipt !
+
+Message „Ready“ Order
+
+Unit control C2000
+
+Vorgelagertes LVS-System (HOST)
+
+Transport Order
+
+Receipt !
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+1.3
+
+Connection principle
+
+When having an interconnection of devices, a connection between computer and device is
+made per storing device.
+The communication is based on the „Client-Server-Principle“.
+The connection must start from the superior host system, i. e. the C2000 is the server, the
+store management computer is the client.
+
+1.4
+
+Principle interfacing between Administration System and Storage System
+
+Example with 2 units and 2 access openings per unit. Using a workstation (Administration
+System) on each access opening.
+Ethernet
+Access
+Opening 2
+
+Access
+Opening 4
+
+(Main)-Access
+Opening 1
+
+(Main)-Access
+Opening 3
+
+Unit 1
+IP-No. 172.30.7.4
+
+Unit 2
+IP-No. 172.30.7.5
+
+TCPConnection
+
+TCPConnection
+
+The above displayed IP-Addresses are only examples ! The real IP-Addresses must be
+agree with the customers System-Administrator.
+The link between the workstation and access opening will be done only logical. The
+realisation is done via the IP-Address and the number (identification) of the access opening.
+On units with more than one access opening, the Host has only one link to the unit
+control !
+All other workstations of a Host-Administration-System (like PowerPick5000) must be logical
+linked via a communication server to the unit control. More than one request to the control
+will be reject !
+Into a combination of units the identification of the access openings has to be
+ongoing numbered !
+The identification of the access opening („Access Opening Number“) will be initialized
+with the C2000-Setup, for each opening (see page 35).
+
+TCPIP_V1.14
+
+August 2008
+
+Page 7 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+The „Access Opening Number“ will be transfered with the filed G10, G1. On units with only
+one access opening the „Access Opening Number“ is the same as the unit number.
+With the protocol field G10, G1 it isn’t used the unit number, but the continued counted
+number of the Access Opening. If necessary the WMS-System has to be selected the unit
+number from the IP-Address of the unit. The WMS-System has to implement a reference
+table with the information IP-Address/Unit-No.
+
+2 Application-Protocol
+2.1
+
+Data transmission – Telegram head (Header), User Data
+
+All messages (MESSAGE) generally consist of head data (MESSAGE-HEADER) and USER
+DATA.
+The user data contents exclusively consist of ASCII-characters ( 20hex - 7Ehex ), all fields
+which are not used, are occupied with ‚0‘ ( 30hex ). Thus a readable depiction is possible,
+e. g. on a protocol analyser or in a log file.
+There is a difference between order telegrams and message telegrams. Order telegrams are
+transmitted from the superior host system to the C2000, message telegrams from the C2000
+to the superior host system.
+
+MESSAGE
+Length Field
+
+Type
+
+Description
+
+1
+
+H_TS
+
+ASCII
+
+Start-identification (STX)
+
+2
+
+H_ID
+
+Numeric
+
+Telegram-Identifikation
+
+1
+
+H_FC
+
+ASCII
+
+Function-Code (Command /
+Message)
+
+HEADER
+
+User Data
+
+N_...
+
+2
+
+N_PF
+
+Not used
+
+0 / 80
+
+N_Y
+
+Alphanumeric Information
+
+1
+
+Trailer
+
+Page 8 of 42
+
+ASCII
+
+End-Identification (ETX)
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+2.2
+
+Definition of the Header-Data-Fields
+Field
+
+Description
+
+H_TS
+
+Start-Identification Î STX
+Telegram-Identification
+Serves for identification / synchronization of the single telegrams
+
+H_ID
+
+The store management computer determines this variable and can
+recognize by response-telegram of the control whether this is still
+synchronous.
+
+Trailer
+
+End-Identification Î ETX
+
+3 User Data
+
+1
+2
+
+FieldName
+
+Description
+
+Remark
+
+ASCIIValue
+
+Definition of the user data fields
+FieldLength
+
+3.1
+
+FC
+
+Function-Code
+
+Indicates which function is to be executed
+(A-x) Î (see chart below)
+
+65-120
+
+G10
+
+ID of the Access
+opening
+
+Access opening identification of a unit
+
+48-57
+
+TRAY NUMBER
+
+Requested tray / carrier
+
+48-57
+
+TRAY POSITION
+
+Position in tray / carrier in width
+
+48-57
+
+TRAY DEPTH
+
+Depth in tray / Carrier
+
+48-57
+
+Quantity of stored/retrieved goods
+
+48-57
+
+FILLER
+
+Not used
+
+32
+
+ALPHA TEXT
+
+Display text (e.g. part- or order-number)
+
+32-126
+
+G1
+......
+
+3(4)
+
+T100
+T10
+T1
+......
+
+2(3) P10
+P1
+1(2)
+
+......
+T
+......
+
+QUANTITY
+
+M1000
+4(6) M100
+M10
+M1
+2
+80
+
+PF1
+PF2
+Y
+
+TCPIP_V1.14
+
+August 2008
+
+Page 9 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+ATTENTION !
+The length of the fields showned with above table are the pre-initialized values .
+The length of the fields „TRAY NUMBER“, „TRAY POSITION“, „TRAY DEPTH“ and
+„QUANTITY“ are depending of the initialization of the set up, done with the OP2000.
+
+3.2
+
+Table of commands from LV-System to control
+F.-Code
+
+A/B
+C
+
+Function
+Data line transfer to communication buffer (E1 / E2)
+Deletion of the alphanumeric display-field
+
+D/E
+
+Deletion of processed data lines in communication buffer E1 / E2
+
+F/G
+
+Deletion of unprocessed data lines in comm. buffer E1 / E2
+
+H
+
+Deletion of all data in the communication buffers (Format)
+
+I/J
+
+Request of processed data lines in comm. buffer E1 / E2
+
+K/L
+
+Execution of a data line from the comm. buffer E1 / E2
+
+M
+
+Unit start after interruption of a safety device
+
+N
+
+Request of the status of comm. buffers E1 and E2
+
+P
+
+Alphanumeric information for the display
+
+Q
+
+Finishing the access to a comm. buffer E1 / E2
+
+R
+
+Data line transfer to automatic start buffer
+
+S
+
+Request of processed data lines in automatic buffer
+
+T
+
+Transmission of drive command to unit (Direct start)
+
+V
+
+Extended function calls
+
+W
+
+Request of the unit-status
+
+w
+
+Request of the unit status for „Double-Access“ and „Station“ (only
+Shuttle System!)
+
+x
+
+Drive command for „Double-Access“ and „Station“ (only Shuttle
+System !)
+
+Instructions which cannot be executed (wrong menu, machine active, ...) are answered with
+a NAK status telegram.
+
+Page 10 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.1 Data line transfer to communication buffer (E1 / E2)
+Data are read into the E1-communication buffer.
+
+Telegram structure Computer ° Control
+A
+
+Command „A“ = 65Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Y
+
+Data are read into the E2-communication buffer.
+
+Telegram structure Computer ° Control
+B
+
+Command „B“ = 66Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+ACK
+NAK
+EOT
+BEL
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error
+or wrong characters (s. below) in Information Y.
+Buffer full.
+Carrier not available (only vertical carousel)
+
+TCPIP_V1.14
+
+August 2008
+
+Page 11 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.2 Deletion of alphanumeric display
+The alphanumeric display is deleted.
+
+Telegram structure Computer ° Control
+C
+
+Command „C“ = 67Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error
+The process has been aborted because an access to E1 or
+E2-communication buffer is being active
+
+3.2.3 Deletion of the processed data lines of E-buffers
+If the processed data in E-recall-buffers are not re-read, they must be deleted in order to avoid a
+buffer-overflow.
+Deletes processed data lines in E1-recall-buffer.
+
+Telegram structure Computer ° Control
+D
+
+Command „D“ = 68Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Deletes processed data lines in E2-recall-buffer.
+
+Telegram structure Computer ° Computer
+E
+
+Command „E“ = 69Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+The process has been aborted because an access to E1- or
+E2-communication buffer is being active.
+
+Page 12 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+3.2.4 Deletion of data lines to be processed
+If e. g. a processing should be cancelled, data to be processed can be deleted in the respective Ecommunication-buffers.
+Deletes unprocessed data lines in the E1-communication-buffer.
+
+Telegram structure Computer ° Control
+F
+
+Command „F“ = 70Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Deletes unprocessed data lines in the E2-communication-buffer.
+
+Telegram structure Computer ° Control
+G
+
+Command „G“ = 71Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+The process has been aborted because an access to E1- or E2Communikation-buffer is being active.
+
+TCPIP_V1.14
+
+August 2008
+
+Page 13 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.5 Deletion of all data in E-buffers
+Deletes all existing data.
+
+Telegram structure Computer ° Control
+H
+
+Command „H“ = 72Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+The process has been aborted because an access to E1- or E2communication-buffer is being active.
+
+Page 14 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.6 Request of the processed E-buffer-data lines
+The processed data lines in the E1- or E2-recall buffer can be re-read for program internal
+reprocessing (e.g. correction of shortage).
+Initiates a dialogue between control and computer.
+The processed data lines of the E1-recall-buffer are re-transmitted.
+
+Telegram structure Computer ° Control
+I
+
+Command „I“ = 73Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Initiates a dialogue between control and computer.
+The already processed data lines of the E2-recall buffer are re-transmitted.
+
+Telegram structure Computer ° Control
+J
+
+Command „J“ = 74Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+NAK
+ETB
+
+Negative acknowledgement, e.g. checksum- or parity error.
+No data line available.
+
+or data telegram:
+
+G10
+
+G1
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+After a data telegram has been received, the computer must reply:
+ACK
+NAK
+ETB
+
+Positive acknowledgement, the control deletes the data line from
+the recall-buffer and transmits the next data line or
+ETB, if no other data line is available.
+Negative acknowledgement, the control repeats the data line which is
+transmitted latest.
+Positive acknowledgement, the control deletes the data line from
+the recall-buffer, replies with ACK and terminates the dialogue.
+
+The alphanumeric information Y consist of the set number of digits.
+Originally shorter information is filled up with blank characters (ASCII dez 32)!
+
+TCPIP_V1.14
+
+August 2008
+
+Page 15 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+3.2.7 Starting the unit by computer
+
+The data lines which are included in the E-communication-buffers can be released by the computer
+(remote start, simulation of depressing the E-key).
+The unit starts with the first data line included in the E1-communication buffer.
+
+Telegram structure Computer ° Control
+K
+
+Command „K“ = 75Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+The unit start with the first data line included in the E2-communication buffer.
+
+Telegram structure Computer ° Control
+L
+
+Command „L“ = 76Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+SI
+SO
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+Start-process cannot be executed because no data line
+is available in the relevant E-communication-buffer.
+The process has been aborted because an access to E1- or E2Communication-buffer, or F2-call, is being active.
+
+Page 16 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.8 Start after release of a safety device
+If a unit has stopped – caused by an interruption of a safety device – it can be reconnected by the
+computer.
+However, a start is only possible if there is no more interruption.
+The control simulates repressing the S-key.
+
+Telegram structure Computer ° Control
+M
+
+Command „M“ = 77Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+
+Please note the respective valid safety regulations !
+
+TCPIP_V1.14
+
+August 2008
+
+Page 17 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.9 Request of the E-buffer status
+The current occupation of the E-buffer can be read by the computer.
+The control checks the buffer status.
+
+Telegram structure Computer ° Control
+N
+
+Command „N“ = 78Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+NAK
+
+Negative acknowledgement, e.g. checksum- or parity error.
+
+or status response:
+
+G10
+
+G1
+
+aaa
+
+bbb
+
+ccc
+
+ddd
+
+After the status response has been received, the computer must reply:
+ACK
+NAK
+
+Positive acknowledgement, end of the dialogue.
+Negative acknowledgement, the control repeats the status response.
+
+Contents of the status response:
+aaa
+
+Number of data lines to be processed in the E1communication-buffer.
+
+bbb
+
+Number of processed data lines in the E1-recall-buffer.
+
+ccc
+
+Number of data lines to be processed in the E2-communication buffer.
+
+ddd
+
+Number of processed data lines in the E2-recall buffer.
+
+Page 18 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.10 Information output directly on alphanumeric display
+The computer is able to output an information directly on the alphanumeric display without an access
+being necessary to an E-communication buffer.
+The control depicts the information Y directly on the display.
+Information which might has been displayed before, is overwritten.
+
+Telegram structure Computer ° Control
+P
+
+Command „P“ = 80Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+ACK
+NAK
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error
+or wrong characters (8-Bit-character set) in Information Y.
+
+3.2.11 Release of the unit after E-command
+The computer can simulate the acknowledgement of the access to an E-communication buffer in order
+to terminate an active access to an E-communication buffer.
+The control finalizes the active access to an E-communication buffer.
+
+Telegram structure Computer ° Control
+Q
+
+Command „Q“ = 81Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+ACK
+NAK
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+
+TCPIP_V1.14
+
+August 2008
+
+Page 19 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.12 Data line transmission to the automatic start buffer
+The data are red into the automatic start-communication buffer and the unit is started immediately
+with this data line.
+The acknowledgement of the process is made via the E1-key, the acknowledged data line is red into
+the automatic start-recall buffer (see chapter 'Operation' of the Operating Manual).
+
+Telegram structure Computer ° Control
+R
+
+Command „R“ = 82Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+BEL
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error or wrong
+character (s. below) in Information Y.
+The process has been aborted, because an access to the E1-communicationsbuffer is being active ist or the unit is being operated manually.
+Carrier is not available (vertical systems)
+Tray number is not known (i.e. the tray is currently not in the unit or is in another access
+opening)
+
+Please note the respective valid safety regulations !
+
+Only one entry into the automatic communication buffer is possible.
+
+Page 20 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.13 Request of the processed automatic start data line
+The processed data line in the automatic start-recall buffer can be re-read for program internal
+reprocessing ( (e.g. shortage correction).
+Initiates a dialogue between control and computer.
+The processed data line of the automatic start-recall buffer is transmitted back.
+
+Telegram structure Computer ° Control
+S
+
+Command „S“ = 83Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+NAK
+ETB
+
+Negative acknowledgement, e.g. checksum- or parity error.
+No data line available.
+
+Or data telegram:
+
+G10
+
+G1
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+After the data telegram has been received, the computer must reply:
+ACK
+NAK
+
+Positive acknowledgement, end of the dialogue.
+The data line in the recall buffer is deleted.
+Negative acknowledgement, the control repeats the data telegram.
+
+The alphanumeric Information Y always consists of the adjusted number of digits.
+Originally shorter information is filled up with blanc characters (ASCII dez 32) !
+
+TCPIP_V1.14
+
+August 2008
+
+Page 21 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.14 Direct start without buffer entry
+A tray/carrier can be positioned directly in the access opening.
+The unit locates the tray/carrier in the access opening.
+After the working position is achieved, the function is finished, the variables included in the telgram
+and the alphanumeric Information Y are displayed (P10/P1, T, M1000-M1).
+
+Telegram structure Computer ° Computer
+T
+
+Command „T“ = 84Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Y
+
+Possible responses Control ° Computer
+ACK
+NAK
+SO
+BEL
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error or wrong
+characters (s. below) in Information Y.
+The process has been aborted because an access to the E1-communication
+buffer is being active or the unit is being operated manually.
+Carrier is not available (vertical systems)
+Tray number is unknown (i.e. the tray is currently not in the unit or is in another access
+opening)
+
+Please note the respective valid safety regulations !
+
+Page 22 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.15 Extended function calls
+The control executes determined special functions.These functions can be different among the
+different unit types !
+The functions are described in the following charts.
+
+Telegram structure Computer ° Control
+V
+
+Command „V“ = 86Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+The choice of the relevant special function is made by the contents of the fields M1000, M100, M10,
+M1 according to following charts.
+
+Unused fields must be occupied with "0"!
+
+Possible responses Control ° Computer
+ACK
+NAK
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+
+The effect of a selected special function can be checked with the telegram 'W'.
+
+There must be a minium waiting time of 1 second
+between telegram 'V' and the successive telegram 'W',
+
+TCPIP_V1.14
+
+August 2008
+
+Page 23 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+Functions for control generation C2000:
+M1000
+Shuttle
+1
+
+Vertical Carousel Systems
+
+Horizontal
+
+Vertical Carousel Systems
+
+Horizontal
+
+Define tray number which is
+located in the access opening.
+A definite number must be
+transmitted into T100/T10/T1.
+
+2
+
+Check loading height of the
+tray which is located in the
+access opening.
+Current loading height and
+possible resulting error
+information can be queried
+via telegram 'W', fields
+E10/E1 and H10/H1.
+
+3
+
+Request tray, i.e. take to the
+access opening.
+A definite number must be
+transmitted into T100/T10/T1.
+
+4
+
+Restore of the tray which is in
+the access opening.
+
+M100
+Shuttle
+Internal reserved
+
+Page 24 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+M10
+Shuttle
+
+Vertical Carousel Systems
+
+Horizontal
+
+1
+
+Activate / release of the access authorization for this access opening
+
+2
+
+De-activate tray retention
+lever;
+Release extractor finger
+
+3
+
+Locate lift unit at angle „nnn“
+„nnn“=000 ÎPark position Lift
+
+4
+
+Delete the displayed error message (E10/E1, Telegram ‘W’).
+ESC-Function Î leave function
+
+5
+
+Take lift unit to access
+opening.
+
+6
+
+Activate block for Host-Menu,
+i.e. the Host-Menu cannot be
+left anymore
+
+from C2C05.01.00
+
+from C2C05.01.00
+
+Activate block for Host-Menu,
+i.e. the Host-Menu cannot be
+left anymore
+
+Activate block for Host-Menu,
+i.e. the Host-Menu cannot be
+left anymore
+
+Cancel block for Host-Menu
+
+from C2C05.01.00
+
+from C2C05.01.00
+
+Cancel block for Host-Menu
+
+Cancel block for Host-Menu
+
+7
+8
+
+Open safety shutter
+(optional)
+
+Open automatic door
+(optional)
+
+Open horizontal door.
+
+9
+
+Close safety shutter.
+(optional)
+
+Close automatic door.
+(optional)
+
+Close horizontal door.
+
+Vertical Carousel Systems
+
+Horizontal
+
+M1
+Shuttle
+1
+
+from C2C05.01.00:
+Host-Menu Alpha-Text
+Switch to large font
+
+2
+
+from C2C05.01.00:
+Host-Menu Alpha-Text
+Switch to standard font
+
+3
+
+Activation “Stand-By-Mode”
+
+4
+
+Activation Normal-Mode
+
+5
+
+Activation Computer-Lamp &
+OP0-Lamp Î Mode “OFF”
+
+6
+
+Activation Computer-Lamp &
+OP0-Lamp Î Mode “ON”
+
+7
+
+Activation Computer-Lamp &
+OP0-Lamp Î Mode “Flashing”
+
+TCPIP_V1.14
+
+August 2008
+
+Page 25 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+Request of unit status
+The control checks the unit status.
+
+Telegram structure Computer ° Control
+W
+
+Command „W“ = 87Dezcmal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+NAK
+
+Negative acknowledgement e.g. checksum- or parity error.
+
+or status response:
+
+G10
+
+G1
+
+T100
+
+T10
+
+T1
+
+.....
+
+.....
+
+n
+
+e
+
+f
+
+g
+
+h
+
+.....
+
+i
+
+(j
+
+k
+
+Y)
+
+E10
+
+E1
+
+Z
+
+H10
+
+H1
+
+After the status responce has been received, the computer must answer:
+ACK
+NAK
+
+Positive acknowledgement, end of the dialogue.
+Negative acknowledgement, the control repeats the status response.
+
+The meaning of the fields is summarized in the chart (see page 12)
+
+Page 26 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+Unit status as response to a W-enquiry
+
+Contents of the status response (all values in ASCII 20hex-7Ehex)
+Shuttle
+G10
+
+Vertical carousel systems
+
+Identification of access opening (2 digit)
+
+G1
+(T1....) Number of the current tray in work position.
+T100 „000“ if no tray is available or tray number is
+not known
+T10
+T1
+n
+e
+
+Number of the current carrier in work position.
+
+0 – No tray access opening
+
+0 – Carrier outside stop position
+
+1 – Tray in access opening
+
+1 – Carrier in stop position
+
+0 – normal
+1 – Unit stops by releasing a safety device
+
+f
+
+0 – Unit does not run
+1 – Unit runs
+
+g
+
+0 – No access to E1-buffer
+1 – Access to E1-buffer is active
+
+h
+
+0 – No access to E2-buffer
+1 – Access to E2-buffer is active
+
+E1000
+E100
+
+Number of the currently displayed error message resp. '0000', if no error is found (4 digit);
+Erroe Codes like described with the „User Manual“
+
+E10
+E1
+Z
+
+Access authorization concerning units
+equipped with several access openings:
+0 – Access opening active
+1 – Access opening locked
+
+H10/1
+i
+
+Height of the current tray
+
+„00“ or „99“
+
+0 – No computer call
+1 – Computer call at the unit is active
+2 – Computer call is finished
+
+If i=2, the variables j, k and Y are in included in the status response
+j
+
+Storing place and quantity is currently in fields T100 ... T1, M1000 ... M1
+
+k
+
+?
+
+¹ Computer call via function key F2
+
++
+
+¹ Computer call via function key F2+F3
+
+-
+
+¹ Computer call via function key F2+F4
+
+Y
+
+Contents of the alpanumeric display (EDV-call, s. User Manual)
+
+TCPIP_V1.14
+
+August 2008
+
+Page 27 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.16 Request of the unit status for double access / station
+
+ATTENTION:
+
+Only valid in connection with system ‘SHUTTLE’!
+
+Telegram structure Computer ° Control
+w
+
+Command „w“ = 119Decimal
+
+G10
+
+G1
+
+PS1
+
+PS2
+
+T100
+
+T10
+
+T1
+
+P10
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+Possible responses Control ° Computer
+NAK
+
+Negative acknowledgement, e.g. checksum- or parity error.
+
+or Status response:
+
+G10
+
+G1
+
+T100
+
+T10
+
+T1
+
+.....
+
+n
+
+e
+
+f
+
+g
+
+h
+
+E10
+
+.....
+
+ToE100
+
+ToE10
+
+ToE1
+
+TaL100
+
+TaL10
+
+TaL1
+
+.....
+
+TuB100
+
+TuB10
+
+TuB1
+
+ToB100
+
+ToB10
+
+ToB1
+
+.....
+
+i
+
+(j
+
+k
+
+Y)
+
+E1
+
+Z
+
+H10
+
+H1
+
+After receipt of status response, the computer must answer:
+ACK
+NAK
+
+Positive acknowledgement, end of the dialogue.
+Negative acknowledgement, the control repeats the status response.
+
+Contents of the status response, meaning of the arrays:
+T100, T10, T1 :
+ToE100, ToE10, ToE1 :
+TaL100, TaL10, TaL1 :
+TuB100, TuB10, TuB1 :
+ToB100, ToB10, ToB1 :
+
+Double access: tray on lower level
+Double access: tray on upper level
+Double access: tray on lift
+Station function: tray in lower station
+Station function: tray in upper station
+
+The remaining errors are identical with those of telegram „W“ and thus described. (see page
+12)
+
+Page 28 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.2.17 Control of functions „Double access“ and „station“
+
+ATTENTION:
+system!
+
+Only valid in connection with the ‘SHUTTLE’
+
+From a preceded computer the options „Double Access“ (2 levels in one access) and „Station
+function“ (2 reserved shelves, preferably behind the access opening) can be controlled with this
+command. Both options serve to optimize tray access times.
+
+Telegram structure Computer ° Control
+x
+
+Command „x“ = 120Decimal
+
+G10
+
+G1
+
+T100
+
+T10
+
+T1
+
+P10
+
+PS1
+
+PS2
+
+ToE100
+
+ToE10
+
+ToE1
+
+TaL100
+
+TaL10
+
+TaL1
+
+TuB100
+
+TuB10
+
+TuB1
+
+ToB100
+
+ToB10
+
+ToB1
+
+P1
+
+T
+
+M1000 M100
+
+M10
+
+M1
+
+(all values in ASCII 20hex-7Ehex))
+Unused fields must be called "0" !
+T100, T10, T1
+ToE100, ToE10, ToE1
+TaL100, TaL10, TaL1
+TuB100, TuB10, TuB1
+ToB100, ToB10, ToB1
+
+Double-Access
+Double-Access
+Station function
+
+Tray on lower level
+Tray on upper level
+Tray on lift
+Tray in lower station
+Tray in upper station
+
+The contents of the relevant fields represent the defaults given by the computer; the Shuttle
+control tries to put these defaults into practise. If this is not possible, relevant error messages are
+generated in the status telegram.
+
+Possible responses Control ° Computer
+ACK
+NAK
+
+Positive acknowledgement.
+Negative acknowledgement, e.g. checksum- or parity error.
+
+The effect of a selected function can be checked with the telegram 'w'. There must be a minimum
+waiting time of 1 second between telegram 'x' and the following telegram 'w' .
+
+TCPIP_V1.14
+
+August 2008
+
+Page 29 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+Example „Double-Access“:
+
+T100,T10,T1 = 015 and TaL100,TaL10,TaL1 = 007 means that tray 015 is transported into the lower
+access opening, tray 007 is „parked“ on the lift behind the upper access opening (during this time the
+operator may already administer tray 015).
+ToE100,ToE10,ToE1 = 007 and TaL100,TaL10,TaL1 = 111 means that tray 007 is pushed into the
+upper access opening by the lift; tray 015 is re-stored from the lower access opening, tray 111 is
+„parked“ on the lift behind the lower access opening (during this time the operator can already
+administer tray 007).
+Example „Station“:
+Tray 028 is in the access opening, tray 035 is the next tray to be transported into the access opening
+and is ready for transport in the upper station.
+T100,T10,T1 = 035, TuB100,TuB10,TuB1 = 028 means:
+Tray 028 is transported from the access opening into the lower station, tray 035 is transported from
+the upper station to the access opening. While the operator works in the access opening, tray 028 is
+re-stored and the next tray ordered is transported to the upper station, i. e. these actions take place in
+the background.
+
+Page 30 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+3.3
+
+Report Message Telegrams
+
+Used control codes and their meaning
+
+Control Code
+
+Value Decimal
+
+STX
+
+02
+
+Telegram start identification
+
+ETX
+
+03
+
+Telegram end identification
+
+EOT
+
+04
+
+No more space in the relevant communication
+buffer
+
+ACK
+
+06
+
+Positive acknowledgement to a telegram
+
+NAK
+
+21
+
+BEL
+
+07
+
+SO
+
+14
+
+SI
+
+15
+
+Negative acknowledgement, e.g. checksum error
+Carrier is not in the area (vertical systems)
+Tray number is unknown (i.e. the tray is currently
+not in the unit or is in another access opening)
+The process has been aborted because an
+access to the E-communication buffer is being
+active or the unit is being operated manually.
+Impossible to start because no data line is
+available in the E1/ E2-communication buffer
+
+SYN
+
+22
+
+Start identification for automatic status message
+
+ETB
+
+23
+
+No data line available in the relevant
+communication buffer
+
+TCPIP_V1.14
+
+Description
+
+August 2008
+
+Page 31 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.4
+
+Table of commands from the control to the LV-System
+F.-Code
+
+Function
+
+SYN-G
+
+Unit-Status, automatically due to a status change or cyclically every xx
+seconds, adjustable via the Service Interface
+
+SYN-E
+
+Access opening status, automatically due to a status change
+
+The cyclic status transmission (also without status change) can be used e. g. in
+order to indicate the computer that the unit is still ready for service, i. e. if the status
+message does not appear after time xx has run out, the unit is either not ready for
+service or the connection PC – unit control has been interrupted.
+The cyclic status report message can be suppressed by adjusting the time xx=0, thus
+a status message is only transmitted when the status has changed.
+
+3.4.1 Unit status – automatically after status change
+
+Contents of the status response (all values in ASCII 20hex-7Ehex))
+Shuttle
+
+Vertical carousel systems
+
+SYN
+
+Synchronization character ( 22 Dezimal )
+
+„G“
+
+Function Code (Report type „G“ Î 71 Decimal )
+
+e
+
+0 – normal
+1 – Unit stops caused by the release of safety devices
+
+ETX
+
+End identification
+
+Page 32 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+3.4.2 Access opening status – automatically after Status change
+
+Contents of the status response (all values in ASCII 20hex-7Ehex))
+Shuttle
+
+Vertical carousel systems
+
+SYN
+
+Synchronization character ( 22 Decimal )
+
+„E“
+
+Function Code (signal type „E“ Î 69 Decimal )
+
+G10
+
+Unit-/access opening-no., 2-digit
+
+G1
+(T1...)
+T100
+T10
+T1
+n
+g
+
+Number of the current tray in work position.
+„000“ if no tray is available, or the number of
+the tray is unknown
+
+Number of the current carrier in work position
+
+0 – No tray in access opening
+
+0 – Carrier outside stop position
+
+1 – Tray in access opening
+
+1 – Carrier in stop position
+
+0 – No access to E1-buffer
+1 – Access to E1-buffer is active
+
+h
+
+0 – No access to E2-buffer
+1 – Access to E2-Speicher is active
+
+S
+
+0 – Control is in „Host-Mode“
+1 – A Host-Order is active
+2 – Wait for access
+3 – Control is in „Manual-Mode“
+
+E1000
+
+Number of the currently displayed error message resp. ‚0000‘, if no error
+
+E100
+
+4-digit
+
+E10
+
+Numbers of errors as described in Operating Manual
+
+E1
+H10
+
+Height of the current tray
+
+H1
+
+(available after measuring process after „Restorage“ of the relevant tray)
+
+„00“ or „99“
+
+W1000 Load of the current tray
+
+„0000“ or „9999“
+
+W100
+W10
+W1
+i
+
+0 – No computer call
+1 – Computer call on unit is active
+2 – Computer call is finished
+
+ETX
+
+End identificaton
+
+TCPIP_V1.14
+
+August 2008
+
+Page 33 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+4 International Character Set (7-Bit-ASCII)
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+A
+
+B
+
+C
+
+D
+
+E
+
+F
+
+Page 34 of 42
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+NUL
+
+DLE
+
+SPACE
+
+0
+
+@
+
+P
+
+`
+
+p
+
+00
+
+16
+
+32
+
+48
+
+64
+
+80
+
+96
+
+112
+
+SOH
+
+DC1
+
+!
+
+1
+
+A
+
+Q
+
+a
+
+q
+
+01
+
+17
+
+33
+
+49
+
+65
+
+81
+
+97
+
+113
+
+STX
+
+DC2
+
+„
+
+2
+
+B
+
+R
+
+b
+
+r
+
+02
+
+18
+
+34
+
+50
+
+66
+
+82
+
+98
+
+114
+
+ETX
+
+DC3
+
+#
+
+3
+
+C
+
+S
+
+c
+
+s
+
+03
+
+19
+
+35
+
+51
+
+67
+
+83
+
+99
+
+115
+
+EOT
+
+DC4
+
+$
+
+4
+
+D
+
+T
+
+d
+
+t
+
+04
+
+20
+
+36
+
+52
+
+68
+
+84
+
+100
+
+116
+
+ENQ
+
+NAK
+
+%
+
+5
+
+E
+
+U
+
+e
+
+u
+
+05
+
+21
+
+37
+
+53
+
+69
+
+85
+
+101
+
+117
+
+ACK
+
+SYN
+
+&
+
+6
+
+F
+
+V
+
+f
+
+v
+
+06
+
+22
+
+38
+
+54
+
+70
+
+86
+
+102
+
+118
+
+BEL
+
+ETB
+
+´
+
+7
+
+G
+
+W
+
+g
+
+w
+
+07
+
+23
+
+39
+
+55
+
+71
+
+87
+
+103
+
+119
+
+BS
+
+CAN
+
+(
+
+8
+
+H
+
+X
+
+h
+
+x
+
+08
+
+24
+
+40
+
+56
+
+72
+
+88
+
+104
+
+120
+
+HT
+
+EM
+
+)
+
+9
+
+I
+
+Y
+
+i
+
+y
+
+09
+
+25
+
+41
+
+57
+
+73
+
+89
+
+105
+
+121
+
+LF
+
+SUB
+
+*
+
+:
+
+J
+
+Z
+
+j
+
+z
+
+10
+
+26
+
+42
+
+58
+
+74
+
+90
+
+106
+
+122
+
+VT
+
+ESC
+
++
+
+;
+
+K
+
+[
+
+k
+
+{
+
+11
+
+27
+
+43
+
+59
+
+75
+
+91
+
+107
+
+123
+
+FF
+
+FS
+
+‘
+
+<
+
+L
+
+\
+
+l
+
+
+
+12
+
+28
+
+44
+
+60
+
+76
+
+92
+
+108
+
+124
+
+CR
+
+GS
+
+-
+
+=
+
+M
+
+]
+
+m
+
+}
+
+13
+
+29
+
+45
+
+61
+
+77
+
+93
+
+109
+
+125
+
+SO
+
+RS
+
+.
+
+>
+
+N
+
+^
+
+n
+
+T
+
+14
+
+30
+
+46
+
+62
+
+78
+
+94
+
+110
+
+126
+
+SI
+
+US
+
+/
+
+?
+
+O
+
+_
+
+o
+
+15
+
+31
+
+47
+
+63
+
+79
+
+95
+
+111
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+5 Settings Ethernet Interface
+The Ethernet interface must be initialized in order to activate the Ethernet interface of every machine.
+By executing the instruction [>set ethernet address] via the service interface, e. g. with
+WINDOWS-Program SERVICE 2000 , the interface is released.
+
+5.1
+
+Initialization of the interface in the unit control (MAC-Address)
+
+Initialization Ethernet-Interface
+
+Î [>set ethernet adress]
+
+After acknowledgement of the [ENTER]-key, a 12-digit hexadecimal number is displayed. This number
+is a unique address (Ethernet address), which serves for external access to the CPU via Ethernet.
+This number can be from 0080 D908 0000hex up to 0080 D909 FFFFhex .
+
+5.2
+
+Selection Transmission Protocol
+
+Selection between two types of protocol
+Select protocol (UDPÎTYPE=0 / TCP Î TYPE=1)
+
+Î [>set ethernet protokoll TYPE]
+
+Unit status - „Sign-of-Life“ signal
+If TYPE=1 (TCP/IP) the unit control is sending a status message cyclically.
+This status message can be used as a „Sign-of-Life“ signal.
+The cycle time can be activated/deactivated
+Î [>set tcpip t3 time TIME]
+TIME=0 Î „Sign-of-Life“ signal is deactivated
+TIME=1...60 (seconds) Î „Sign-of-Life“ signal is activatet
+
+5.3
+
+Addressing of the Ethernet Interfaces
+
+Addressing of the used interface is made in menu Service, Settings, Interface, Ethernet – Function
+Key F2
+
+TCPIP_V1.14
+
+August 2008
+
+Page 35 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+5.4
+
+General items concerning the IP-address
+
+This address is organized numerically.
+It consists of four numerical blocks separated from eachother by a point.
+The entire input,consisting of numbers and points, may have 15 digits.
+The input of one single numerical block must not be larger than 255 and without leading zeros.
+
+IP-address:
+
+0 < xxx < 255
+xxx.xxx.xxx.xxx
+Separation of the numerical blocks by a point
+
+Example for a CLIENT addressing:
+Own IP-Address:
+
+1.2.3.4
+
+Server IP-Address: 255.128.64.32
+
+Example for a SERVER addressing:
+Own IP-Address:
+
+255.128.64.32
+
+Server IP-Address: 255.128.64.32
+Addressing of a machine as Server
+A machine in the network must be addressed as server. The server serves all connected clients
+via the network with the required data. Data can be written and read on the server.
+The following input for addressing of the server is necessary:
+• Both IP-addresses must be entered.
+• The option Activating network when starting up must be switched on by function key [F6].
+
+By actuating the [ENTER]-key, the data are stored and the menu is left.
+
+Page 36 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+5.5
+
+Set up the Ethernet Interface
+
+IMPORTANT !
+After all previous steps have been executed, every networked machine must be switched off.
+After reconnection the Ethernet interface is automatically activated.
+
+5.6
+
+Settings of the identification of the unit/access opening
+
+All machines to be connected to the network must be assigned to a relevant number. Enter this
+number in the menu Service, Settings, Unit number.
+
+ATTENTION:
+The number of the
+access opening
+shall be defined
+only once a time!
+
+By actuating the [ENTER]-key, the data are stored and the menu is left.
+
+TCPIP_V1.14
+
+August 2008
+
+Page 37 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+6 Connection Test (PING)
+
+Under WINDOWS, the MS-DOS input request is to be called from a PC which is connected to a
+network. Afterwards input the order, e. g.
+
+ping [blanc character] [IP-Address]
+With a PING (Packet InterNet Groper) signals are transmitted to the control via this order.
+The following answer is displayed on successful connection:
+
+On failure, the following answer is displayed:
+
+The Ethernet connection is to be checked and then the MS-DOS-Order mentioned above is to be
+repeated.
+
+Error Cause
+IP-address in Host-Computer(PC) is wrong
+IP-address in Control C2000 is wrong
+Network failure
+Faulty Ethernet connection
+PC and control are in different SUB-networks
+
+Page 38 of 42
+
+August 2008
+
+Remedy
+Check, if necessary change
+Check, if necessary change
+Check connection to network on a PC
+Check RJ45 PATCH CAT5 C2000,
+Check plug-and-socket connection to unit
+Allocate IP-address so that both participants
+are in the same SUB-network.
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+TCPIP_V1.14
+
+August 2008
+
+Page 39 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+7 Hardware Description
+7.1
+
+Connections of Control C2000
+X2
+
+L1 L2 L3 L4
+
+24VDC
+
+CONTROL 2000
+CPU
+
+X9 Service
+
+X2
+RS422/485
+
+CAN
+
+X3
+RS422/485
+
+X10
+
+CTS
+
+CONTROL 2000
+OPTION 1 CH3
+TXD
+
+RS232 CH2
+
+B
+
+L1 24VDC
+L2 5VDC CAN
+L3 5VDC VCC
+L4 CPU Status
+L5 Ethernet Tx
+L6 Ethernet Rx
+L7 CAN Tx
+L8 CAN Rx
+
+D
+
+RXD
+
+X6 OPTION CH3
+
+RTS
+
+X7
+RS232 CH1
+
+A
+
+X2
+
+D
+
+X11
+CAN
+
+Terminator for
+RS422/485 network
+X4
+RS232
+
+X12
+ETHERNET
+
+E
+
+C
+
+S1
+RESET
+
+X1 OPTION
+
+PROG
+RUN
+
+X3
+
+L5 L6 L7 L8
+
+Name / Connection / Module
+
+Use for
+
+RS232 / CH1 / Basic module – GS200
+
+Computer dialogue (point-to-point),
+printer, counting scale, display, etc.
+
+RS232 / CH2 / Basic module – GS200
+
+Computer dialogue (point-to-point),
+printer, counting scale, display, etc.
+
+C
+
+RS232 / CH3 ( X4 ) /
+Interface adapter – GS205
+
+Computer dialogue (point-to-point),
+printer, counting scale, display, etc.
+
+D
+
+RS422 / CH3 ( X2, X3 ) /
+Interface adapter – GS205
+
+Computer dialogue ( with networking of
+several units )
+
+E
+
+Ethernet (X12)
+
+Computer dialogue Ethernet with
+protocol UDP/IP and TCP/IP
+
+A
+B
+
+ATTENTION !
+The selection of the computer or the
+perpheral unit – i.e. which driver is
+assigned to which channel – is
+determined in the menu „SERVICE –
+Settings-Interfaces“ !
+
+Page 40 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+7.2
+E
+
+Pin configuration Ethernet-Interface
+Ethernet-Interface
+For computer dialogue ( point-to-point-connection and networking )
+
+Plug RJ45
+1
+8
+
+TCPIP_V1.14
+
+PIN
+
+Name
+
+Signal
+
+Direction
+
+1
+
+TxP
+
+Pos. Transmitting line
+
+Output
+
+2
+
+TxN
+
+Neg. Transmitting line
+
+Output
+
+3
+
+RxP
+
+Pos. Receiving line
+
+Input
+
+4
+
+-
+
+5
+
+-
+
+6
+
+RxN
+
+Neg. Receiving line
+
+Input
+
+7
+
+-
+
+8
+
+-
+
+August 2008
+
+Page 41 of 42
+
+BELLHEIMER METALLWERK GMBH
+
+TCP/IP-Interface (T3)
+
+7.3
+
+Networking with Hub (Ethernet-star distributor)
+
+Ethernet Hub
+
+1
+
+2
+
+3
+
+4
+
+L1 L2 L3 L4
+
+X2
+24VDC
+
+X9 Service
+X7
+X8
+X10
+RS232 CH1 RS232 CH2
+CAN
+
+CONTROL 2000
+CPU
+INT EXT
+
+L1 24VDC
+L2 5VDC CAN
+L3 5VDC VCC
+L4 CPU Status
+L5 Ethernet Tx
+L6 Ethernet Rx
+L7 CAN Tx
+L8 CAN Rx
+
+X6 OPTION CH3
+
+X4
+
+X11
+CAN
+X12
+ETHERNET
+
+S1
+RESET RUN PROG
+
+X1 OPTION
+
+X3
+
+L5 L6 L7 L8
+
+LVSSystem
+
+Page 42 of 42
+
+August 2008
+
+TCPIP_V1.14
+
+
