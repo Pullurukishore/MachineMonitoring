@@ -1005,6 +1005,99 @@ async function cleanupStaleDowntimeTracking() {
   }
 }
 
+/**
+ * Store detailed tray information
+ */
+async function upsertTrayDetailData(machineId, trayData) {
+  const query = `
+    INSERT INTO tray_details (
+      machine_id, tray_number, shelf_number, side, height, 
+      segment, weight, tray_state, host_id, last_queried
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    ON CONFLICT (machine_id, tray_number) 
+    DO UPDATE SET 
+      shelf_number = EXCLUDED.shelf_number,
+      side = EXCLUDED.side,
+      height = EXCLUDED.height,
+      segment = EXCLUDED.segment,
+      weight = EXCLUDED.weight,
+      tray_state = EXCLUDED.tray_state,
+      host_id = EXCLUDED.host_id,
+      last_queried = EXCLUDED.last_queried,
+      updated_at = CURRENT_TIMESTAMP
+  `;
+  
+  const values = [
+    machineId,
+    trayData.trayNumber,
+    trayData.shelf,
+    trayData.side,
+    trayData.height,
+    trayData.segment,
+    trayData.weight,
+    trayData.state,
+    trayData.hostId,
+    new Date()
+  ];
+  
+  try {
+    await pool.query(query, values);
+    logger.debug(`Stored tray detail for ${machineId}: Tray ${trayData.trayNumber}`);
+  } catch (error) {
+    logger.error(`Failed to store tray detail for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+/**
+ * Get all tray details for a machine
+ */
+async function getAllTrayDetails(machineId) {
+  const query = `
+    SELECT * FROM tray_details 
+    WHERE machine_id = $1 
+    ORDER BY tray_number
+  `;
+  
+  try {
+    const result = await pool.query(query, [machineId]);
+    return result.rows;
+  } catch (error) {
+    logger.error(`Failed to get tray details for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+/**
+ * Store tray scan history
+ */
+async function recordTrayScan(machineId, scanResult) {
+  const query = `
+    INSERT INTO tray_scan_history (
+      machine_id, scan_id, total_trays, successful_queries, 
+      failed_queries, scan_duration_ms, started_at, completed_at, status
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  `;
+  
+  const values = [
+    machineId,
+    `scan_${Date.now()}`,
+    scanResult.totalTrays,
+    scanResult.scannedTrays,
+    scanResult.totalTrays - scanResult.scannedTrays,
+    scanResult.duration,
+    new Date(Date.now() - scanResult.duration),
+    new Date(),
+    'completed'
+  ];
+  
+  try {
+    await pool.query(query, values);
+  } catch (error) {
+    logger.error(`Failed to record tray scan for ${machineId}:`, error);
+  }
+}
+
 module.exports = {
   pool,
   initializeDatabase,
@@ -1029,5 +1122,8 @@ module.exports = {
   closeAllOpenSessions,
   cleanupStaleDowntimeTracking,
   getMostActiveTrays,
+  upsertTrayDetailData,
+  getAllTrayDetails,
+  recordTrayScan,
   logger
 };

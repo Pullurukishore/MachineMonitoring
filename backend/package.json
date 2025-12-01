@@ -10,7 +10,8 @@
     "db:reset": "node scripts/reset-db.js",
     "db:clear": "node scripts/clear-data.js",
     "db:reset-tracking": "node scripts/reset-tracking.js",
-    "machine:rename": "node scripts/rename-machine.js"
+    "machine:rename": "node scripts/rename-machine.js",
+    "inventory:scan": "node scripts/get-all-tray-details.js"
   },
   "keywords": [
     "machine-monitoring",

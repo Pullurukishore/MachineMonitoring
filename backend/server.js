@@ -14,6 +14,7 @@ const {
   getMostActiveTrays,
   closeAllOpenSessions,
   cleanupStaleDowntimeTracking,
+  pool,
   logger 
 } = require('./db/database');
 const statusRoutes = require('./routes/status');
@@ -318,6 +319,72 @@ app.get('/api/tray/:machineId/:trayNumber/stats', async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to fetch tray statistics',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get ALL tray details for a machine (from inventory scan) - USING EXISTING tray_data TABLE ONLY
+app.get('/api/tray/:machineId/all-details', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    
+    // Get tray data from existing table (just like your current approach)
+    const query = `
+      SELECT tray_number, height, weight, last_updated
+      FROM tray_data
+      WHERE machine_id = $1
+      ORDER BY tray_number
+    `;
+    
+    const result = await pool.query(query, [machineId]);
+    
+    res.json({
+      success: true,
+      machineId,
+      count: result.rows.length,
+      trayDetails: result.rows,
+      timestamp: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    logger.error(`Error fetching tray details for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch tray details',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get tray scan history for a machine
+app.get('/api/tray/:machineId/scan-history', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    const query = `
+      SELECT * FROM tray_scan_history 
+      WHERE machine_id = $1 
+      ORDER BY started_at DESC 
+      LIMIT 10
+    `;
+    
+    const result = await pool.query(query, [machineId]);
+    
+    res.json({
+      success: true,
+      machineId,
+      count: result.rows.length,
+      history: result.rows,
+      timestamp: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    logger.error(`Error fetching scan history for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch scan history',
       message: error.message,
       timestamp: new Date().toISOString()
     });
