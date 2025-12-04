@@ -60,34 +60,94 @@ class OptimizedTrayInventoryScanner {
       
       console.log(`📊 ${machine.id} - Total trays: ${totalTrays}`);
 
-      // Scan all trays sequentially using optimized TrayInfo command
+      // Scan all trays sequentially with gap detection and auto-extension
       const results = [];
+      let actualTotalTrays = totalTrays;
+      let missingTrays = [];
       
+      // First pass: scan reported capacity (1 to totalTrays) and track missing trays
       for (let trayNumber = 1; trayNumber <= totalTrays; trayNumber++) {
         const trayInfo = await this.getTrayInfoOptimized(client, trayNumber);
         
         if (trayInfo) {
           results.push(trayInfo);
           await this.storeTrayInfo(machine.id, trayInfo);
-          
-          // Progress indicator
-          if (trayNumber % 10 === 0) {
-            const progress = Math.round((trayNumber / totalTrays) * 100);
-            console.log(`   📈 Progress: ${trayNumber}/${totalTrays} (${progress}%)`);
-          }
+        } else {
+          missingTrays.push(trayNumber);
+          console.log(`   ⚠️  Tray ${trayNumber} missing during initial scan`);
+        }
+        
+        // Progress indicator
+        if (trayNumber % 10 === 0) {
+          const progress = Math.round((trayNumber / totalTrays) * 100);
+          console.log(`   📈 Progress: ${trayNumber}/${totalTrays} (${progress}%)`);
         }
         
         // Safety delay (protocol requirement)
         await this.delay(this.delayBetweenCommands);
       }
+      
+      // Second pass: check for displaced trays beyond reported capacity
+      if (missingTrays.length > 0) {
+        console.log(`🔍 Found ${missingTrays.length} missing trays: [${missingTrays.join(', ')}]`);
+        console.log(`🔍 Checking for displaced trays beyond reported capacity ${totalTrays}...`);
+        
+        let extensionAttempts = 0;
+        const maxExtensionAttempts = missingTrays.length + 5; // Check up to missing count + 5 extra
+        
+        for (let trayNumber = totalTrays + 1; extensionAttempts < maxExtensionAttempts; trayNumber++) {
+          const trayInfo = await this.getTrayInfoOptimized(client, trayNumber);
+          
+          if (trayInfo) {
+            // Found a displaced tray!
+            results.push(trayInfo);
+            await this.storeTrayInfo(machine.id, trayInfo);
+            actualTotalTrays = trayNumber;
+            
+            console.log(`   ✅ Found displaced tray ${trayNumber} (replacing missing tray)`);
+            extensionAttempts = 0; // Reset counter on success
+            
+            // Stop if we've found enough trays to replace all missing ones
+            if (results.length >= totalTrays) {
+              console.log(`🎉 Found all expected trays (${results.length}/${totalTrays})`);
+              break;
+            }
+          } else {
+            extensionAttempts++;
+            if (extensionAttempts <= 3) {
+              console.log(`   ⚠️  Tray ${trayNumber} not found (attempt ${extensionAttempts}/3)`);
+            }
+          }
+          
+          // Safety delay (protocol requirement)
+          await this.delay(this.delayBetweenCommands);
+          
+          // Stop if we've had 3 consecutive failures
+          if (extensionAttempts >= 3) {
+            console.log(`🔍 Extension scan stopped - ${extensionAttempts} consecutive failures`);
+            break;
+          }
+        }
+      }
+      
+      if (actualTotalTrays > totalTrays) {
+        console.log(`🎉 Extended scan found ${actualTotalTrays - totalTrays} additional trays!`);
+      }
+      
+      if (missingTrays.length > 0) {
+        const foundTrays = results.filter(r => r.trayNumber > totalTrays).length;
+        console.log(`📊 Gap analysis: ${missingTrays.length} missing, ${foundTrays} displaced found`);
+      }
 
       const duration = Date.now() - startTime;
-      console.log(`✅ ${machine.id} - Completed: ${results.length}/${totalTrays} trays in ${duration}ms`);
+      console.log(`✅ ${machine.id} - Completed: ${results.length} trays (reported: ${totalTrays}, actual: ${actualTotalTrays}) in ${duration}ms`);
       
       return {
         machineId: machine.id,
         success: true,
         totalTrays,
+        actualTotalTrays,
+        missingTrays,
         scannedTrays: results.length,
         duration,
         trays: results
@@ -146,16 +206,46 @@ class OptimizedTrayInventoryScanner {
         return 40;
       }
       
+      // Enhanced sentinel value detection
+      const isSentinelValue = (val) => {
+        if (val === null || val === undefined) return true;
+        // Check for sentinel value (0x80000000) and nearby values
+        if (val >= 2147483647 - 1000 && val <= 2147483647 + 1000) return true;
+        // Check for 0x8000 (32768) and nearby values (16-bit sentinel)
+        if (val >= 32768 - 100 && val <= 32768 + 100) return true;
+        return false;
+      };
+      
+      // Handle sentinel and invalid values
+      if (isSentinelValue(rawNumTrays)) {
+        console.log(`⚠️  Received sentinel value for tray count: ${rawNumTrays}, using default 40`);
+        return 40;
+      }
+      
       // Handle MSB encoding (same as your C3000HTTPClient)
-      let actualNumTrays = 0;
+      let actualNumTrays = 40; // Default fallback
+      
       if ((rawNumTrays & 0x80000000) !== 0) {
-        actualNumTrays = rawNumTrays & 0x7FFFFFFF; // Extract lower 31 bits
+        // If MSB is set, extract lower 31 bits
+        actualNumTrays = rawNumTrays & 0x7FFFFFFF;
       } else if (rawNumTrays > 0 && rawNumTrays < 200) {
-        actualNumTrays = rawNumTrays; // Direct value
+        // Direct value if in reasonable range
+        actualNumTrays = rawNumTrays;
+      }
+      
+      // Final validation with increased limit to 1000
+      if (actualNumTrays <= 0 || actualNumTrays > 1000) {
+        console.log(`⚠️  Invalid tray count: ${actualNumTrays} (must be 1-1000), using default 40`);
+        return 40;
+      }
+      
+      // Warn if tray count is high but still within limits
+      if (actualNumTrays > 200) {
+        console.warn(`⚠️  High tray count detected: ${actualNumTrays}. This exceeds recommended maximum of 200 trays.`);
       }
       
       console.log(`📊 Total trays: ${actualNumTrays} (raw: ${rawNumTrays})`);
-      return actualNumTrays || 40; // Fallback to 40
+      return actualNumTrays;
       
     } catch (error) {
       console.error(`❌ Error getting tray capacity: ${error.message}, using default 40 trays`);
@@ -168,14 +258,52 @@ class OptimizedTrayInventoryScanner {
    * Uses your proven C3000HTTPClient infrastructure
    */
   async getTrayInfoOptimized(client, trayNumber) {
+    // Validate tray number first
+    const isValidTrayNumber = (num) => {
+      if (num === null || num === undefined) return false;
+      // Check for sentinel values and invalid ranges
+      if (num >= 2147483647 - 1000 && num <= 2147483647 + 1000) return false; // 32-bit sentinel
+      if (num >= 32768 - 100 && num <= 32768 + 100) return false; // 16-bit sentinel
+      if (num <= 0 || num > 1000) { // Increased limit to 1000
+        console.log(`⚠️  Tray number ${num} is outside valid range (1-1000)`);
+        return false;
+      }
+      return true;
+    };
+
+    if (!isValidTrayNumber(trayNumber)) {
+      console.error(`   ⚠️  Invalid tray number: ${trayNumber}`);
+      return null;
+    }
+
     try {
-      // Use your existing getTrayInfo method - it's already working correctly!
       const trayInfo = await client.getTrayInfo(trayNumber);
+      
+      // Function to validate and clean tray data values
+      const cleanValue = (value, maxReasonable, defaultValue = null) => {
+        if (value === null || value === undefined) return defaultValue;
+        // Check for sentinel values and invalid ranges
+        if (value >= 2147483647 - 1000 && value <= 2147483647 + 1000) return defaultValue;
+        if (value >= 32768 - 100 && value <= 32768 + 100) return defaultValue;
+        if (value < 0 || value > maxReasonable) return defaultValue;
+        return value;
+      };
+      
+      // Clean height and weight values
+      const cleanedHeight = cleanValue(trayInfo.height, 10000, null); // Max 10m height
+      const cleanedWeight = cleanValue(trayInfo.weight, 10000, null); // Max 10,000kg weight
+      
+      // Log if we had to clean any values
+      if (cleanedHeight !== trayInfo.height || cleanedWeight !== trayInfo.weight) {
+        console.log(`   🧹 Cleaned tray ${trayNumber} values - ` +
+                   `Height: ${trayInfo.height}->${cleanedHeight}, ` +
+                   `Weight: ${trayInfo.weight}->${cleanedWeight}`);
+      }
       
       return {
         trayNumber,
-        height: trayInfo.height,  // Already in mm from your method
-        weight: trayInfo.weight,  // Already in kg from your method
+        height: cleanedHeight,
+        weight: cleanedWeight,
         scannedAt: new Date().toISOString()
       };
       
@@ -232,6 +360,7 @@ class OptimizedTrayInventoryScanner {
         machine_id VARCHAR(50) NOT NULL,
         scan_id VARCHAR(50) UNIQUE,
         total_trays INTEGER,
+        actual_total_trays INTEGER,
         successful_queries INTEGER,
         failed_queries INTEGER,
         scan_duration_ms INTEGER,
@@ -253,17 +382,18 @@ class OptimizedTrayInventoryScanner {
   async recordScanHistory(machineId, scanResult) {
     const query = `
       INSERT INTO tray_scan_history (
-        machine_id, scan_id, total_trays, successful_queries, 
+        machine_id, scan_id, total_trays, actual_total_trays, successful_queries, 
         failed_queries, scan_duration_ms, started_at, completed_at, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     `;
 
     const values = [
       machineId,
       `scan_${Date.now()}`,
       scanResult.totalTrays,
+      scanResult.actualTotalTrays || scanResult.totalTrays,
       scanResult.scannedTrays,
-      scanResult.totalTrays - scanResult.scannedTrays,
+      scanResult.actualTotalTrays ? (scanResult.actualTotalTrays - scanResult.scannedTrays) : (scanResult.totalTrays - scanResult.scannedTrays),
       scanResult.duration,
       new Date(Date.now() - scanResult.duration),
       new Date(),
@@ -328,12 +458,25 @@ class OptimizedTrayInventoryScanner {
     
     if (successful.length > 0) {
       const totalTrays = successful.reduce((sum, r) => sum + r.scannedTrays, 0);
+      const reportedTrays = successful.reduce((sum, r) => sum + r.totalTrays, 0);
+      const actualTrays = successful.reduce((sum, r) => sum + (r.actualTotalTrays || r.totalTrays), 0);
+      
       console.log(`📦 Total trays scanned: ${totalTrays}`);
+      console.log(`📊 Total reported capacity: ${reportedTrays}`);
+      console.log(`🎉 Total actual capacity: ${actualTrays}`);
       
       // Show capacity per machine
       console.log('\n📈 Machine Capacities:');
       successful.forEach(r => {
-        console.log(`   - ${r.machineId}: ${r.totalTrays} trays`);
+        const actual = r.actualTotalTrays || r.totalTrays;
+        const extra = actual - r.totalTrays;
+        const missing = r.missingTrays || [];
+        const displaced = r.trays ? r.trays.filter(t => t.trayNumber > r.totalTrays).length : 0;
+        
+        console.log(`   - ${r.machineId}: ${r.totalTrays} reported, ${actual} actual${extra > 0 ? ` (+${extra} extra)` : ''}`);
+        if (missing.length > 0) {
+          console.log(`     Missing: [${missing.join(', ')}], Displaced found: ${displaced}`);
+        }
       });
     }
     

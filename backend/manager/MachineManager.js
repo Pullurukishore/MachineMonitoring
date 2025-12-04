@@ -314,14 +314,19 @@ class MachineManager {
         .catch(error => logger.error(`DB error for ${machineId}:`, error));
       
       // Store tray data if available (fire-and-forget)
-      if (clientData && clientData.current_tray && clientData.current_tray > 0) {
+      if (clientData && clientData.current_tray) {
         const trayNumber = clientData.current_tray;
         const height = clientData.tray_height || 0;
         const weight = clientData.current_weight || 0;
+        const maxTrays = clientData.total_trays || 1000; // Default to 1000 if not provided
         
-        upsertTrayData(machineId, trayNumber, height, weight)
-          .then(() => logger.debug(`Stored tray data for ${machineId}: Tray ${trayNumber}, Height: ${height}, Weight: ${weight}`))
-          .catch(error => logger.error(`Failed to store tray data for ${machineId}:`, error));
+        if (this.isValidTrayNumber(trayNumber, maxTrays)) {
+          upsertTrayData(machineId, trayNumber, height, weight)
+            .then(() => logger.debug(`Stored tray data for ${machineId}: Tray ${trayNumber}, Height: ${height}, Weight: ${weight}`))
+            .catch(error => logger.error(`Failed to store tray data for ${machineId}:`, error));
+        } else {
+          logger.warn(`Skipping invalid tray number for ${machineId}: ${trayNumber} (raw: ${clientData._raw_tray || 'N/A'})`);
+        }
       }
       
       // Track tray arrivals and departures (fire-and-forget)
@@ -374,6 +379,7 @@ class MachineManager {
           consecutiveFailures: machine.consecutiveErrors,
           
           // Extended CGI fields - clear all to null (no data available)
+          total_trays: 0,  // Clear total_trays when machine is unreachable
           tray_pos_flag: null,
           cur_tray_lift: null,
           cur_tray_upper: null,
@@ -601,6 +607,115 @@ class MachineManager {
     
     if (wasPolling) {
       this.startPolling();
+    }
+    
+    return true;
+  }
+
+  /**
+   * Check if a tray number is valid (not a sentinel value)
+   * @param {number} trayNumber - The tray number to validate
+   * @param {number} maxTrays - Maximum allowed tray number (default: 200)
+   * @returns {boolean} True if the tray number is valid
+   */
+  isValidTrayNumber(trayNumber, maxTrays = 200) {
+    if (typeof trayNumber !== 'number' || !Number.isInteger(trayNumber)) {
+      return false;
+    }
+    
+    // Must be positive and within reasonable bounds (1-200)
+    if (trayNumber <= 0 || trayNumber > 200) {
+      return false;
+    }
+    
+    // Check for sentinel values (values with MSB set or near standard sentinels)
+    if ((trayNumber & 0x80000000) !== 0) {
+      return false; // MSB is set (standard sentinel pattern)
+    }
+    
+    // Check for values near standard sentinels (0x80000000 ± 1000)
+    if (trayNumber >= 2147482648 && trayNumber <= 2147484648) {
+      return false;
+    }
+    
+    // Check against machine capacity if provided
+    if (maxTrays > 0 && trayNumber > maxTrays) {
+      return false;
+    }
+    
+    return true;
+  }
+
+  /**
+   * Check if total tray capacity is valid
+   * @param {number} capacity - The total tray capacity to validate
+   * @returns {boolean} True if the capacity is valid
+   */
+  isValidTrayCapacity(capacity) {
+    if (typeof capacity !== 'number' || !Number.isInteger(capacity)) {
+      return false;
+    }
+    
+    // Capacity must be positive and within reasonable bounds (1-500)
+    if (capacity <= 0 || capacity > 500) {
+      return false;
+    }
+    
+    // Check for sentinel values (same as tray numbers)
+    if ((capacity & 0x80000000) !== 0) {
+      return false;
+    }
+    
+    if (capacity >= 2147482648 && capacity <= 2147484648) {
+      return false;
+    }
+    
+    return true;
+  }
+
+  /**
+   * Check if tray height is valid
+   * @param {number} height - Tray height in mm
+   * @returns {boolean} True if height is valid
+   */
+  isValidTrayHeight(height) {
+    if (typeof height !== 'number') {
+      return false;
+    }
+    
+    // Height in mm (0-5000mm = 5m max)
+    // Allow 0 for empty/unknown height
+    if (height < 0 || height > 5000) {
+      return false;
+    }
+    
+    // Check for sentinel values
+    if ((height & 0x80000000) !== 0) {
+      return false;
+    }
+    
+    return true;
+  }
+
+  /**
+   * Check if tray weight is valid
+   * @param {number} weight - Tray weight in kg
+   * @returns {boolean} True if weight is valid
+   */
+  isValidTrayWeight(weight) {
+    if (typeof weight !== 'number') {
+      return false;
+    }
+    
+    // Weight in kg (0-1000kg max)
+    // Allow 0 for empty/unknown weight
+    if (weight < 0 || weight > 1000) {
+      return false;
+    }
+    
+    // Check for sentinel values
+    if ((weight & 0x80000000) !== 0) {
+      return false;
     }
     
     return true;

@@ -1,6 +1,6 @@
 const express = require('express');
-const { getAllMachineStatuses, checkDatabaseHealth, getTrayDataByMachine, logger } = require('../db/database');
-const { getMaxWeightPerTray, getTrayWeightLimit } = require('../config/machineConfig');
+const { getAllMachineStatuses, checkDatabaseHealth, getTrayDataByMachine, getTrayDataByMachines, logger } = require('../db/database');
+const { getMaxWeightPerTray, getTotalLoadCapacity } = require('../config/machineConfig');
 
 const router = express.Router();
 
@@ -35,12 +35,21 @@ async function calculateLoadCapacity(machine, trayData = []) {
     totalTrays = Math.max(...trayData.map(tray => parseInt(tray.tray_number) || 0));
   }
   
-  // Calculate total load capacity considering light trays
-  // Sum up the weight limits for each tray (some may be light trays with reduced capacity)
-  let totalLoadCapacity = 0;
-  for (let trayNum = 1; trayNum <= totalTrays; trayNum++) {
-    totalLoadCapacity += getTrayWeightLimit(machine.machine_id, trayNum);
+  // FIX: Validate totalTrays to prevent overflow and corruption
+  // Kardex sentinel values: 0x80000000 (2147483648) and similar MSB-set values (2147483648-2147483647)
+  // Maximum realistic tray count for Kardex machines is typically < 1000
+  const MAX_REALISTIC_TRAYS = 1000;
+  const SENTINEL_MSB_THRESHOLD = 2147483648 - 1000; // 0x80000000 and nearby values
+  
+  if (totalTrays > MAX_REALISTIC_TRAYS || totalTrays < 0 || totalTrays >= SENTINEL_MSB_THRESHOLD) {
+    logger.warn(`Invalid/sentinel tray count for ${machine.machine_id}: ${totalTrays} (0x${totalTrays.toString(16)}). Using tray data count: ${trayData.length}`);
+    totalTrays = trayData.length || 0;
   }
+  
+  // PERFORMANCE FIX: Calculate total load capacity using centralized helper
+  const totalLoadCapacity = (totalTrays > 0 && totalTrays <= MAX_REALISTIC_TRAYS)
+    ? getTotalLoadCapacity(machine.machine_id, totalTrays)
+    : 0;
   
   // Calculate occupied load capacity from actual tray weights
   const occupiedLoadCapacity = trayData.reduce((sum, tray) => {
@@ -83,22 +92,25 @@ router.get('/', async (req, res) => {
     // Get all active machine statuses from database
     const machines = await getAllMachineStatuses(false); // Only active machines
     
+    // PERFORMANCE FIX: Batch fetch all tray data in one query (eliminate N+1 problem)
+    const machineIds = machines.map(m => m.machine_id);
+    const trayDataMap = await getTrayDataByMachines(machineIds);
+    
     // Format response according to requirements with full T3/CGI protocol data
     // Include load capacity calculations for each machine
     const formattedMachines = await Promise.all(machines.map(async machine => {
-      // Get tray data for load capacity calculations
-      let trayData = [];
+      // Get tray data from batch result
+      let trayData = trayDataMap[machine.machine_id] || [];
       let loadCapacity = {};
       
       try {
-        trayData = await getTrayDataByMachine(machine.machine_id);
         loadCapacity = await calculateLoadCapacity(machine, trayData);
-        logger.info(`✅ Load capacity for ${machine.machine_id}: total_trays=${machine.total_trays}, trayData.length=${trayData.length}, capacity=${JSON.stringify(loadCapacity)}`);
+        logger.debug(`✅ Load capacity for ${machine.machine_id}: total_trays=${machine.total_trays}, trayData.length=${trayData.length}, capacity=${JSON.stringify(loadCapacity)}`);
       } catch (error) {
-        logger.warn(`Failed to get tray data for ${machine.machine_id}:`, error.message);
+        logger.warn(`Failed to calculate load capacity for ${machine.machine_id}:`, error.message);
         // Fallback calculation with no tray data
         loadCapacity = await calculateLoadCapacity(machine, []);
-        logger.info(`⚠️ Fallback load capacity for ${machine.machine_id}: total_trays=${machine.total_trays}, capacity=${JSON.stringify(loadCapacity)}`);
+        logger.debug(`⚠️ Fallback load capacity for ${machine.machine_id}: total_trays=${machine.total_trays}, capacity=${JSON.stringify(loadCapacity)}`);
       }
       
       return {

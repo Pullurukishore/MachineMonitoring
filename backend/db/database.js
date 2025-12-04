@@ -44,7 +44,8 @@ const pool = new Pool({
   port: process.env.DB_PORT || 5432,
   max: 20,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 30000,
 });
 
 // Database initialization
@@ -265,6 +266,9 @@ async function initializeDatabase() {
       CREATE INDEX IF NOT EXISTS idx_machine_status_machine_id ON machine_status(machine_id);
       CREATE INDEX IF NOT EXISTS idx_machine_status_last_updated ON machine_status(last_updated);
       CREATE INDEX IF NOT EXISTS idx_tray_data_machine_id ON tray_data(machine_id);
+      -- PERFORMANCE FIX: Add missing composite indexes for performance
+      CREATE INDEX IF NOT EXISTS idx_machine_status_status_active ON machine_status(status, is_active);
+      CREATE INDEX IF NOT EXISTS idx_tray_visits_machine_tray ON tray_visits(machine_id, tray_number);
     `;
     
     await pool.query(createIndexQuery);
@@ -411,7 +415,13 @@ async function upsertMachineStatus(machineId, machineType, ip, port, status, det
       detailedData.active_hi !== undefined ? detailedData.active_hi : null,
       detailedData.opening_busy !== undefined ? detailedData.opening_busy : null,
       detailedData.cur_level !== undefined ? detailedData.cur_level : null,
-      detailedData.total_trays !== undefined ? detailedData.total_trays : null,  // $26: Total tray capacity
+      // Validate total_trays to prevent corruption (max 1000 trays for Kardex machines)
+      // Reject sentinel values with MSB set (0x80000000 range: 2147483648+)
+      (detailedData.total_trays !== undefined && 
+       detailedData.total_trays > 0 && 
+       detailedData.total_trays <= 1000 &&
+       detailedData.total_trays < 2147483648 - 1000) 
+        ? detailedData.total_trays : null,  // $26: Total tray capacity
       detailedData.cur_level_lower !== undefined ? detailedData.cur_level_lower : null,
       detailedData.cur_level_upper !== undefined ? detailedData.cur_level_upper : null,
       detailedData.automatic_mode !== undefined ? detailedData.automatic_mode : null,
@@ -597,6 +607,45 @@ async function getTrayDataByMachine(machineId) {
     return result.rows;
   } catch (error) {
     logger.error(`Error getting tray data for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// PERFORMANCE FIX: Get tray data for multiple machines in one query (batch fetch)
+async function getTrayDataByMachines(machineIds) {
+  if (!machineIds || machineIds.length === 0) {
+    return {};
+  }
+  
+  const placeholders = machineIds.map((_, i) => `$${i + 1}`).join(',');
+  const query = `
+    SELECT machine_id, tray_number, height, weight, last_updated
+    FROM tray_data
+    WHERE machine_id IN (${placeholders})
+    ORDER BY machine_id, tray_number ASC;
+  `;
+  
+  try {
+    const result = await pool.query(query, machineIds);
+    
+    // Group by machine_id for easy lookup
+    const trayDataMap = {};
+    machineIds.forEach(id => {
+      trayDataMap[id] = [];
+    });
+    
+    result.rows.forEach(row => {
+      trayDataMap[row.machine_id].push({
+        tray_number: row.tray_number,
+        height: row.height,
+        weight: row.weight,
+        last_updated: row.last_updated
+      });
+    });
+    
+    return trayDataMap;
+  } catch (error) {
+    logger.error(`Error getting batch tray data:`, error);
     throw error;
   }
 }
@@ -1108,6 +1157,7 @@ module.exports = {
   closeDatabase,
   upsertTrayData,
   getTrayDataByMachine,
+  getTrayDataByMachines,
   logSessionChange,
   getSessionStats,
   getAllMachinesSessionStats,

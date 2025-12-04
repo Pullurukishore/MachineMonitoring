@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Machine Monitoring Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f0f4f8;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .error-message {
+            color: #e53e3e;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Machine Monitoring</h1>
+            <p class="text-gray-600">Please sign in to continue</p>
+        </div>
+        
+        <div id="error-message" class="error-message hidden">
+            Invalid username or password
+        </div>
+
+        <form id="login-form" class="space-y-6">
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="username" name="username" required 
+                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    value="admin">
+            </div>
+            
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" name="password" required
+                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    value="admin123">
+            </div>
+            
+            <div>
+                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    Sign in
+                </button>
+            </div>
+            <div class="text-center">
+                <p class="text-sm text-gray-600">Default credentials: admin/admin123</p>
+            </div>
+        </form>
+        
+        <div class="mt-4 text-center text-sm text-gray-600">
+            <p>Contact your administrator for login credentials</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('error-message');
+            
+            if (!username || !password) {
+                errorMessage.textContent = 'Please enter both username and password';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            
+            try {
+                // Create basic auth header
+                const token = btoa(`${username}:${password}`);
+                
+                // Try to access a protected endpoint
+                const response = await fetch('/api', {
+                    headers: {
+                        'Authorization': `Basic ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    // Store the credentials in sessionStorage
+                    sessionStorage.setItem('auth', token);
+                    // Redirect to dashboard
+                    window.location.href = '/';
+                } else {
+                    throw new Error('Invalid credentials');
+                }
+            } catch (error) {
+                errorMessage.textContent = 'Invalid username or password';
+                errorMessage.classList.remove('hidden');
+            }
+        });
+        
+        // Check if already authenticated
+        if (sessionStorage.getItem('auth')) {
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

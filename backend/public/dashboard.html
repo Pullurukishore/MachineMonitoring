@@ -4000,10 +4000,16 @@
             if (!progressRing) return;
             
             const circumference = 2 * Math.PI * 54; // radius = 54
-            const percentage = total > 0 ? (value / total) * 100 : 0;
+            
+            // For total machines, always show full circle (100%)
+            const isTotalMachines = elementId === 'totalProgress';
+            const percentage = isTotalMachines ? 100 : (total > 0 ? Math.min((value / total) * 100, 100) : 0);
             const offset = circumference - (percentage / 100) * circumference;
             
+            // Ensure stroke-dasharray is set to the full circumference
+            progressRing.style.strokeDasharray = `${circumference} ${circumference}`;
             progressRing.style.strokeDashoffset = offset;
+            
             if (color) {
                 progressRing.style.stroke = color;
             }
@@ -5518,12 +5524,12 @@
                             <tbody>
                                 ${data.trayData.map(tray => {
                                     const weight = parseFloat(tray.weight) || 0;
-                                    const maxWeight = tray.max_weight || 490;
+                                    const maxWeight = tray.max_weight || 400; // Default to 400kg for strong trays
                                     const trayUtilization = Math.round((weight / maxWeight) * 100);
                                     const available = maxWeight - weight;
-                                    const isLightTray = maxWeight === 230;
-                                    const isMediumTray = maxWeight === 334;
-                                    const isStrongTray = maxWeight === 490 || maxWeight === 470; // Standard strong trays
+                                    const isLightTray = maxWeight === 200;
+                                    const isMediumTray = maxWeight === 280;
+                                    const isStrongTray = maxWeight === 400 || maxWeight === 470 || maxWeight === 490; // Support old and new strong tray values
                                     const isOverloaded = weight > maxWeight;
                                     
                                     return `
@@ -5618,98 +5624,162 @@
         function closeTrayModal() {
             const modal = document.getElementById('trayModal');
             modal.style.display = 'none';
-            // Clear stored data
-            currentTrayData = null;
-            currentMachineId = null;
         }
 
-        // Download tray data as CSV
+        // Download tray data as Excel with formatting
         function downloadTrayData() {
             if (!currentTrayData || !currentTrayData.trayData || !currentMachineId) {
                 alert('No tray data available to download');
                 return;
             }
 
-            // Create CSV content with all fields
-            const headers = [
-                'Tray Number',
-                'Tray Type',
-                'Status',
-                'Height (mm)',
-                'Current Weight (kg)',
-                'Max Weight Capacity (kg)',
-                'Available Capacity (kg)',
-                'Utilization (%)',
-                'Today Retrievals',
-                'Total Retrievals',
-                'Avg Retrieval Duration (sec)',
-                'Last Retrieval',
-                'Last Updated'
-            ];
-            const csvContent = [
-                // Add header row
-                headers.join(','),
-                // Add data rows
-                ...currentTrayData.trayData.map(tray => {
-                    const weight = parseFloat(tray.weight) || 0;
-                    const maxWeight = tray.max_weight || 490;
-                    const available = maxWeight - weight;
-                    const utilization = Math.round((weight / maxWeight) * 100);
-                    const trayType = maxWeight === 230 ? 'Light Tray (230kg)' : 
-                                     maxWeight === 334 ? 'Medium Tray (334kg)' : 
-                                     maxWeight === 470 ? 'Strong Tray (470kg)' : 
-                                     'Strong Tray (490kg)';
-                    const isOverloaded = weight > maxWeight;
-                    const status = isOverloaded ? 'OVERLOAD' : 'Normal';
+            // Check if ExcelJS is loaded
+            if (typeof ExcelJS === 'undefined') {
+                alert('Error: ExcelJS library not loaded. Cannot generate Excel file.');
+                return;
+            }
+
+            (async () => {
+                try {
+                    const workbook = new ExcelJS.Workbook();
+                    const worksheet = workbook.addWorksheet('Tray Data');
                     
-                    return [
-                        tray.tray_number || '',
-                        trayType,
-                        status,
-                        tray.height ? Number(tray.height).toFixed(2) : '0.00',
-                        weight.toFixed(2),
-                        maxWeight,
-                        available.toFixed(2),
-                        utilization,
-                        tray.today_visits || 0,
-                        tray.all_time_visits || 0,
-                        tray.avg_duration_seconds || '',
-                        tray.last_visit ? new Date(tray.last_visit).toLocaleString() : '',
-                        tray.last_updated ? new Date(tray.last_updated).toLocaleString() : ''
-                    ].join(',');
-                })
-            ].join('\n');
-
-            // Create and download file
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            
-            if (link.download !== undefined) {
-                const url = URL.createObjectURL(blob);
-                link.setAttribute('href', url);
-                
-                // Generate filename with timestamp
-                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
-                link.setAttribute('download', `${currentMachineId}_tray_data_${timestamp}.csv`);
-                
-                link.style.visibility = 'hidden';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                // Show success message
-                showNotification('Tray data downloaded successfully!', 'success');
-            } else {
-                alert('Download not supported in this browser');
-            }
-        }
-
-        // Close modal when clicking outside
-        window.onclick = function(event) {
-            const modal = document.getElementById('trayModal');
-            if (event.target === modal) {
-                closeTrayModal();
-            }
+                    // Add title row
+                    worksheet.mergeCells('A1:M1');
+                    const titleCell = worksheet.getCell('A1');
+                    titleCell.value = 'Tray Monitoring System - Detailed Report';
+                    titleCell.font = { bold: true, size: 16 };
+                    titleCell.alignment = { horizontal: 'center' };
+                    
+                    // Add machine info
+                    worksheet.getCell('A2').value = 'Machine:';
+                    worksheet.getCell('B2').value = currentMachineId;
+                    worksheet.mergeCells('B2:M2');
+                    
+                    // Add report date
+                    worksheet.getCell('A3').value = 'Report Date:';
+                    worksheet.getCell('B3').value = new Date().toLocaleString();
+                    worksheet.mergeCells('B3:M3');
+                    
+                    // Add headers
+                    const headers = [
+                        'Tray #',
+                        'Tray Type',
+                        'Status',
+                        'Height (mm)',
+                        'Current Weight (kg)',
+                        'Max Capacity (kg)',
+                        'Available (kg)',
+                        'Utilization %',
+                        'Today',
+                        'Total',
+                        'Avg Duration (s)',
+                        'Last Retrieval',
+                        'Last Updated'
+                    ];
+                    
+                    const headerRow = worksheet.getRow(5);
+                    headerRow.values = headers;
+                    headerRow.font = { bold: true };
+                    headerRow.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFE6E6FA' }
+                    };
+                    headerRow.alignment = { horizontal: 'center' };
+                    
+                    // Add data rows
+                    let rowIndex = 6;
+                    currentTrayData.trayData.forEach(tray => {
+                        const weight = parseFloat(tray.weight) || 0;
+                        const maxWeight = tray.max_weight || 490;
+                        const available = maxWeight - weight;
+                        const utilization = Math.round((weight / maxWeight) * 100);
+                        const trayType = maxWeight === 200 ? 'Light Tray (200kg)' : 
+                                       maxWeight === 280 ? 'Medium Tray (280kg)' : 
+                                       maxWeight === 400 ? 'Strong Tray (400kg)' : 
+                                       maxWeight === 470 ? 'Strong Tray (470kg)' : 
+                                       'Strong Tray (490kg)';
+                        const isOverloaded = weight > maxWeight;
+                        const status = isOverloaded ? 'OVERLOAD' : 'NORMAL';
+                        
+                        worksheet.addRow([
+                            tray.tray_number || '',
+                            trayType,
+                            status,
+                            tray.height ? Number(tray.height).toFixed(2) : '0.00',
+                            weight.toFixed(2),
+                            maxWeight,
+                            available.toFixed(2),
+                            utilization,
+                            tray.today_visits || 0,
+                            tray.all_time_visits || 0,
+                            tray.avg_duration_seconds ? Number(tray.avg_duration_seconds).toFixed(1) : '',
+                            tray.last_visit ? new Date(tray.last_visit).toLocaleString() : '',
+                            tray.last_updated ? new Date(tray.last_updated).toLocaleString() : ''
+                        ]);
+                        
+                        // Color code status
+                        const statusCell = worksheet.getCell(`C${rowIndex}`);
+                        if (isOverloaded) {
+                            statusCell.font = { color: { argb: 'FFFF0000' }, bold: true };
+                        }
+                        
+                        rowIndex++;
+                    });
+                    
+                    // Set column widths
+                    worksheet.columns = [
+                        { width: 10 },  // Tray #
+                        { width: 20 },  // Tray Type
+                        { width: 12 },  // Status
+                        { width: 12 },  // Height
+                        { width: 18 },  // Current Weight
+                        { width: 16 },  // Max Capacity
+                        { width: 16 },  // Available
+                        { width: 14 },  // Utilization %
+                        { width: 10 },  // Today
+                        { width: 10 },  // Total
+                        { width: 16 },  // Avg Duration
+                        { width: 24 },  // Last Retrieval
+                        { width: 24 }   // Last Updated
+                    ];
+                    
+                    // Add borders to all data cells
+                    worksheet.eachRow((row, rowNumber) => {
+                        if (rowNumber >= 5) {
+                            row.eachCell((cell) => {
+                                cell.border = {
+                                    top: { style: 'thin' },
+                                    left: { style: 'thin' },
+                                    bottom: { style: 'thin' },
+                                    right: { style: 'thin' }
+                                };
+                            });
+                        }
+                    });
+                    
+                    // Generate filename with timestamp
+                    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
+                    const filename = `${currentMachineId.replace(/\s+/g, '_')}_tray_report_${timestamp}.xlsx`;
+                    
+                    // Save the file
+                    const buffer = await workbook.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    
+                    // Show success message
+                    alert('Excel report generated successfully!');
+                } catch (error) {
+                    console.error('Error generating Excel file:', error);
+                    alert('Error generating Excel file. Please try again.');
+                }
+            })();
         }
 
         // Close modal with Escape key

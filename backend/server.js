@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
+const basicAuth = require('express-basic-auth');
 
 // Import our modules
 const { 
@@ -28,10 +30,36 @@ const PORT = process.env.PORT || 3001;
 // Initialize polling service
 const pollingService = new PollingService();
 
+// Basic Auth configuration
+const authUsers = {
+    'admin': 'admin123'  // username: password
+};
+
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Auth middleware function
+const authMiddleware = basicAuth({
+    users: authUsers,
+    challenge: true,
+    unauthorizedResponse: 'Unauthorized',
+    realm: 'Machine Monitoring Dashboard'
+});
+
+// Apply auth to all routes except login and static files
+app.use((req, res, next) => {
+    // Skip auth for login page, static files, and auth endpoint
+    if (req.path === '/login' || 
+        req.path === '/auth/login' || 
+        req.path.startsWith('/public/') ||
+        req.path === '/favicon.ico') {
+        return next();
+    }
+    // Apply basic auth for all other routes
+    return authMiddleware(req, res, next);
+});
 
 // Request logging middleware
 app.use((req, res, next) => {
@@ -42,11 +70,25 @@ app.use((req, res, next) => {
 // Static files (for optional frontend)
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Simple login page
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+// Simple login endpoint
+app.post('/auth/login', basicAuth({
+    users: authUsers,
+    challenge: false,
+    unauthorizedResponse: 'Invalid credentials'
+}), (req, res) => {
+    res.redirect('/');
+});
+
 // API Routes
 app.use('/api/status', statusRoutes);
 
-// Root endpoint - Serve the dashboard
-app.get('/', (req, res) => {
+// Root endpoint - Protected dashboard
+app.get('/', authMiddleware, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
 });
 
