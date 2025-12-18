@@ -13,6 +13,23 @@ class C2000UDPClient {
   }
 
   /**
+   * Create T3 telegram for checking loading height (Command 'V' with M1000=2)
+   * Triggers measurement process for height and weight
+   * Format: STX + 'V' + 14 data bytes + ETX (17 bytes total)
+   */
+  createCheckHeightTelegram() {
+    const message = 'V01000000000200'; // V + H_ID(01) + user data with M1000=2
+    
+    const data = Buffer.concat([
+      Buffer.from([0x02]),
+      Buffer.from(message),
+      Buffer.from([0x03]),
+    ]);
+    
+    return data;
+  }
+
+  /**
    * Create T3 telegram for requesting unit status (Command 'W')
    * ✅ WORKING: Matches test script that successfully gets response
    * Format: STX + 'W' + 14 data bytes + ETX (17 bytes total)
@@ -119,6 +136,7 @@ class C2000UDPClient {
       const fields = {
         current_tray: 0,
         tray_height: 0,
+        tray_weight: 0,
         access_locked: false,
         tray_position: 0,
         tray_depth: 0,
@@ -129,6 +147,7 @@ class C2000UDPClient {
         access_opening_active: true,
         e1_buffer_access: false,
         e2_buffer_access: false,
+        computer_call_status: 0,
         protocol_used: 'T3/UDP'
       };
       
@@ -171,17 +190,33 @@ class C2000UDPClient {
         }
         
         // Tray height: H10 + H1 (positions 15-16)
+        // Format: "00" to "99" (2 digits, e.g., "25" = 25)
+        // Available after measuring process
         if (data.length >= 17) {
-          const h10 = parseInt(data.charAt(15)) || 0;
-          const h1 = parseInt(data.charAt(16)) || 0;
-          fields.tray_height = h10 * 10 + h1;
-          
-          if (fields.current_tray > 0 && fields.tray_height > 0) {
-            logger.debug(`C2000 ${this.ip} - Tray #${fields.current_tray} height: ${fields.tray_height}`);
-          }
+          const h10 = data.charAt(15);
+          const h1 = data.charAt(16);
+          fields.tray_height = parseInt(h10 + h1) || 0;
+          logger.debug(`C2000 ${this.ip} - Height raw: H10='${h10}' H1='${h1}' → ${fields.tray_height}`);
         }
         
-        logger.debug(`C2000 Parsed: Tray=${fields.current_tray}, Height=${fields.tray_height}, Running=${fields.unit_running}, Error=${fields.error_code}, Locked=${fields.access_locked}`);
+        // Computer call status: i (position 17)
+        if (data.length >= 18) {
+          const i = parseInt(data.charAt(17)) || 0;
+          fields.computer_call_status = i;
+        }
+        
+        // Weight/Load: W1000 + W100 + W10 + W1 (positions 18-21)
+        // Format: "0000" to "9999" (4 digits, e.g., "0750" = 750)
+        if (data.length >= 22) {
+          const w1000 = data.charAt(18);
+          const w100 = data.charAt(19);
+          const w10 = data.charAt(20);
+          const w1 = data.charAt(21);
+          fields.tray_weight = parseInt(w1000 + w100 + w10 + w1) || 0;
+          logger.debug(`C2000 ${this.ip} - Weight raw: W1000='${w1000}' W100='${w100}' W10='${w10}' W1='${w1}' → ${fields.tray_weight}`);
+        }
+        
+        logger.info(`C2000 ${this.ip} - Parsed T3 Status: Tray=${fields.current_tray}, Height=${fields.tray_height}, Weight=${fields.tray_weight}, Running=${fields.unit_running}, Error=${fields.error_code}`);
       }
       
       return fields;
@@ -255,15 +290,18 @@ class C2000UDPClient {
 
   /**
    * Get machine status via UDP request/response
-   * Send 'W' command to machine and wait for response
+   * Implements correct command sequence for height and weight:
+   * 1. Send Command V (M1000=2) - Check loading height
+   * 2. Wait 1 second
+   * 3. Send Command W - Query measurements
    * 
    * ✅ CRITICAL: Do NOT bind() the socket! Send directly like Hercules does.
    * The machine rejects telegrams from bound sockets (returns NAK).
    */
   async getStatus() {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
       const client = dgram.createSocket('udp4'); // Simple socket, no options
-      const telegram = this.createStatusRequestTelegram();
+      let commandPhase = 'checkHeight'; // Track which command we're sending
       
       // Set timeout
       const timeoutId = setTimeout(() => {
@@ -274,9 +312,25 @@ class C2000UDPClient {
 
       // Handle response
       client.on('message', (msg, rinfo) => {
-        clearTimeout(timeoutId);
-        client.close();
+        // Only process response after we've sent the status request (queryStatus phase)
+        if (commandPhase !== 'queryStatus') {
+          logger.debug(`C2000 ${this.ip}:${this.port} - Ignoring response in phase: ${commandPhase}`);
+          return;
+        }
         
+        clearTimeout(timeoutId);
+        
+        // Step 1: Send ACK back to machine (protocol requirement)
+        const ACK_BYTE = Buffer.from([0x06]);
+        client.send(ACK_BYTE, this.port, this.ip, (err) => {
+          if (err) {
+            logger.warn(`C2000 ${this.ip}:${this.port} - Failed to send ACK:`, err);
+          } else {
+            logger.info(`C2000 ${this.ip}:${this.port} - ACK sent to machine (end of dialogue)`);
+          }
+        });
+        
+        // Step 2: Parse response
         const hexDump = this.formatHex(msg);
         const asciiDump = msg.toString('ascii').replace(/[\x00-\x1F\x7F]/g, (c) => `<${c.charCodeAt(0).toString(16).padStart(2, '0')}>`);
         logger.info(`C2000 ${this.ip}:${this.port} - Response received from ${rinfo.address}:${rinfo.port}`);
@@ -285,6 +339,9 @@ class C2000UDPClient {
         logger.info(`  → Length: ${msg.length} bytes`);
         
         const result = this.parseStatusResponse(msg);
+        
+        // Step 3: Close connection
+        client.close();
         resolve(result);
       });
 
@@ -296,21 +353,38 @@ class C2000UDPClient {
         resolve({ status: 'UNREACHABLE', data: null });
       });
 
-      // Send immediately without binding (like Hercules does)
-      const hexDump = this.formatHex(telegram);
-      const asciiDump = telegram.toString('ascii').replace(/[\x00-\x1F\x7F]/g, (c) => `<${c.charCodeAt(0).toString(16).padStart(2, '0')}>`);
+      // Step 1: Send Command V (M1000=2) to check loading height
+      const checkHeightTelegram = this.createCheckHeightTelegram();
+      const hexDump1 = this.formatHex(checkHeightTelegram);
+      logger.info(`C2000 ${this.ip}:${this.port} - Step 1: Check height telegram sent (Command V, M1000=2)`);
+      logger.debug(`  → HEX: ${hexDump1}`);
       
-      client.send(telegram, this.port, this.ip, (err) => {
+      client.send(checkHeightTelegram, this.port, this.ip, (err) => {
         if (err) {
           clearTimeout(timeoutId);
           client.close();
           logger.error(`C2000 ${this.ip}:${this.port} - Send error:`, err);
           resolve({ status: 'UNREACHABLE', data: null });
         } else {
-          logger.info(`C2000 ${this.ip}:${this.port} - Status request sent (W command)`);
-          logger.info(`  → HEX: ${hexDump}`);
-          logger.info(`  → ASCII: ${asciiDump}`);
-          logger.info(`  → Length: ${telegram.length} bytes`);
+          // Step 2: Wait 1 second, then send Command W
+          setTimeout(() => {
+            const statusTelegram = this.createStatusRequestTelegram();
+            const hexDump2 = this.formatHex(statusTelegram);
+            const asciiDump2 = statusTelegram.toString('ascii').replace(/[\x00-\x1F\x7F]/g, (c) => `<${c.charCodeAt(0).toString(16).padStart(2, '0')}>`);
+            logger.info(`C2000 ${this.ip}:${this.port} - Step 3: Status request telegram sent (Command W)`);
+            logger.debug(`  → HEX: ${hexDump2}`);
+            logger.debug(`  → ASCII: ${asciiDump2}`);
+            commandPhase = 'queryStatus';
+            
+            client.send(statusTelegram, this.port, this.ip, (err) => {
+              if (err) {
+                clearTimeout(timeoutId);
+                client.close();
+                logger.error(`C2000 ${this.ip}:${this.port} - Send error:`, err);
+                resolve({ status: 'UNREACHABLE', data: null });
+              }
+            });
+          }, 1000);
         }
       });
     });

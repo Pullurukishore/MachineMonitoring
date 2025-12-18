@@ -19,8 +19,45 @@ class C2000TCPClient {
   }
 
   /**
+   * Create T3 telegram for checking loading height (Command 'V' with M1000=2)
+   * Based on T3 protocol documentation page 23-24 (Extended functions)
+   * This triggers the measurement process for height and weight
+   */
+  createCheckHeightTelegram() {
+    const STX = String.fromCharCode(0x02); // Start of text
+    const ETX = String.fromCharCode(0x03); // End of text
+    
+    // Header fields
+    const H_ID = '01';        // 2-digit telegram ID
+    const H_FC = 'V';         // Function Code - Extended function (V = 86 decimal)
+    
+    // User data fields
+    const G10 = '1';          // Access opening ID (tens)
+    const G1 = '0';           // Access opening ID (units)
+    const PS1 = '0';          // Position field 1
+    const PS2 = '0';          // Position field 2
+    const T100 = '0';         // Tray number hundreds
+    const T10 = '0';          // Tray number tens
+    const T1 = '0';           // Tray number units
+    const P10 = '0';          // Position tens
+    const P1 = '0';           // Position units
+    const T = '0';            // Depth
+    const M1000 = '2';        // ← Check loading height (M1000=2)
+    const M100 = '0';         // Quantity hundreds
+    const M10 = '0';          // Quantity tens
+    const M1 = '0';           // Quantity units
+    
+    // Construct complete telegram
+    const telegram = STX + H_ID + H_FC + G10 + G1 + PS1 + PS2 + T100 + T10 + T1 + P10 + P1 + T + M1000 + M100 + M10 + M1 + ETX;
+    
+    logger.debug(`C2000 TCP ${this.ip}:${this.port} - Created check height telegram (Command V, M1000=2)`);
+    return Buffer.from(telegram, 'ascii');
+  }
+
+  /**
    * Create T3 telegram for requesting unit status (Command 'W')
    * Based on T3 protocol documentation page 26 (Table 3.2)
+   * Returns height and weight measurements after Command V is executed
    */
   createStatusRequestTelegram() {
     // T3 Telegram structure:
@@ -49,9 +86,10 @@ class C2000TCPClient {
     const M1 = '0';           // Quantity units
     
     // Construct complete telegram according to manual
+    // Correct order: STX + H_ID(2) + H_FC(1) + User Data + ETX
     const telegram = STX + H_ID + H_FC + G10 + G1 + PS1 + PS2 + T100 + T10 + T1 + P10 + P1 + T + M1000 + M100 + M10 + M1 + ETX;
     
-    logger.debug(`C2000 TCP ${this.ip}:${this.port} - Created status request telegram (${telegram.length} bytes)`);
+    logger.debug(`C2000 TCP ${this.ip}:${this.port} - Created status request telegram (Command W)`);
     return Buffer.from(telegram, 'ascii');
   }
 
@@ -117,9 +155,10 @@ class C2000TCPClient {
 
   /**
    * Parse T3 protocol status fields from response telegram
-   * Based on documentation page 26 (Section 3.4.1)
+   * Based on documentation page 26-27 (Section 3.4.1 - Unit status response)
    * 
-   * Response format: STX + G10 + G1 + T100 + T10 + T1 + n + e + f + g + h + E1000 + E100 + E10 + E1 + Z + H10 + H1 + ETX
+   * Response format: STX + G10 + G1 + T100 + T10 + T1 + n + e + f + g + h + E1000 + E100 + E10 + E1 + Z + H10 + H1 + i + (optional: j + k + Y)
+   * Positions:       0    1    2    3    4    5  6  7  8  9  10   11   12   13  14   15   16  17
    */
   parseT3StatusFields(response) {
     try {
@@ -131,6 +170,7 @@ class C2000TCPClient {
       const fields = {
         current_tray: 0,
         tray_height: 0,
+        tray_weight: 0,
         access_locked: false,
         tray_position: 0,
         tray_depth: 0,
@@ -141,6 +181,7 @@ class C2000TCPClient {
         access_opening_active: false,
         e1_buffer_access: false,
         e2_buffer_access: false,
+        computer_call_status: 0,
         protocol_used: 'T3/TCP'
       };
       
@@ -178,17 +219,38 @@ class C2000TCPClient {
         }
         
         // Tray height: H10 + H1 (positions 15-16)
+        // Format: "00" to "99" (2 digits, e.g., "25" = 25)
+        // Available after measuring process
         if (data.length >= 17) {
-          const h10 = parseInt(data.charAt(15)) || 0;
-          const h1 = parseInt(data.charAt(16)) || 0;
-          fields.tray_height = h10 * 10 + h1;
+          const h10 = data.charAt(15);
+          const h1 = data.charAt(16);
+          fields.tray_height = parseInt(h10 + h1) || 0;
+          logger.debug(`C2000 TCP - Height raw: H10='${h10}' H1='${h1}' → ${fields.tray_height}`);
+        }
+        
+        // Computer call status: i (position 17)
+        // 0 = No computer call, 1 = Computer call active, 2 = Computer call finished
+        if (data.length >= 18) {
+          const i = parseInt(data.charAt(17)) || 0;
+          fields.computer_call_status = i;
+        }
+        
+        // Weight/Load: W1000 + W100 + W10 + W1 (positions 18-21)
+        // Format: "0000" to "9999" (4 digits, e.g., "0750" = 750)
+        if (data.length >= 22) {
+          const w1000 = data.charAt(18);
+          const w100 = data.charAt(19);
+          const w10 = data.charAt(20);
+          const w1 = data.charAt(21);
+          fields.tray_weight = parseInt(w1000 + w100 + w10 + w1) || 0;
+          logger.debug(`C2000 TCP - Weight raw: W1000='${w1000}' W100='${w100}' W10='${w10}' W1='${w1}' → ${fields.tray_weight}`);
         }
         
         logger.info(`C2000 TCP - Parsed T3 Status:`);
-        logger.info(`  → Tray: ${fields.current_tray} (Height: ${fields.tray_height})`);
+        logger.info(`  → Tray: ${fields.current_tray} (Height: ${fields.tray_height}, Weight: ${fields.tray_weight})`);
         logger.info(`  → Running: ${fields.unit_running}, Error: ${fields.error_code}`);
         logger.info(`  → Safety OK: ${fields.safety_device_ok}, Access Active: ${fields.access_opening_active}`);
-        logger.info(`  → Locked: ${fields.access_locked}`);
+        logger.info(`  → Locked: ${fields.access_locked}, Computer Call: ${fields.computer_call_status}`);
       }
       
       return fields;
@@ -198,6 +260,7 @@ class C2000TCPClient {
       return {
         current_tray: 0,
         tray_height: 0,
+        tray_weight: 0,
         access_locked: false,
         error_code: '0000',
         unit_running: false,
@@ -205,6 +268,7 @@ class C2000TCPClient {
         access_opening_active: false,
         e1_buffer_access: false,
         e2_buffer_access: false,
+        computer_call_status: 0,
         protocol_used: 'T3/TCP'
       };
     }
@@ -221,12 +285,17 @@ class C2000TCPClient {
 
   /**
    * Get machine status via TCP T3 protocol
-   * Implements Client-Server connection as per documentation page 329
+   * Implements correct command sequence for height and weight:
+   * 1. Send Command V (M1000=2) - Check loading height
+   * 2. Wait 1 second
+   * 3. Send Command W - Query measurements
+   * Based on documentation page 23-24 and 26
    */
   async getStatus() {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
       let responseReceived = false;
       let responseBuffer = Buffer.alloc(0);
+      let commandPhase = 'checkHeight'; // Track which command we're sending
       
       // Create TCP socket (Client)
       this.socket = new net.Socket();
@@ -244,10 +313,18 @@ class C2000TCPClient {
       this.socket.on('connect', () => {
         logger.info(`C2000 TCP ${this.ip}:${this.port} - ✅ TCP connection established`);
         
-        // Send T3 status request telegram
-        const telegram = this.createStatusRequestTelegram();
-        this.socket.write(telegram);
-        logger.debug(`C2000 TCP ${this.ip}:${this.port} - Status request sent (${telegram.length} bytes)`);
+        // Step 1: Send Command V (M1000=2) to check loading height
+        const checkHeightTelegram = this.createCheckHeightTelegram();
+        this.socket.write(checkHeightTelegram);
+        logger.info(`C2000 TCP ${this.ip}:${this.port} - Step 1: Check height telegram sent (Command V, M1000=2)`);
+        
+        // Step 2: Wait 1 second, then send Command W
+        setTimeout(() => {
+          const statusTelegram = this.createStatusRequestTelegram();
+          this.socket.write(statusTelegram);
+          logger.info(`C2000 TCP ${this.ip}:${this.port} - Step 3: Status request telegram sent (Command W)`);
+          commandPhase = 'queryStatus';
+        }, 1000);
       });
 
       // Handle data received
@@ -255,18 +332,28 @@ class C2000TCPClient {
         responseReceived = true;
         responseBuffer = Buffer.concat([responseBuffer, data]);
         
-        logger.debug(`C2000 TCP ${this.ip}:${this.port} - Data received (${data.length} bytes)`);
+        logger.debug(`C2000 TCP ${this.ip}:${this.port} - Data received (${data.length} bytes) in phase: ${commandPhase}`);
         
         // Check if we have complete telegram (ends with ETX)
         const ETX = 0x03;
         const ACK = 0x06;
         const NAK = 0x15;
         
-        if (data.includes(ETX) || data.includes(ACK) || data.includes(NAK)) {
+        // Only process response after we've sent the status request (queryStatus phase)
+        if (commandPhase === 'queryStatus' && (data.includes(ETX) || data.includes(ACK) || data.includes(NAK))) {
           clearTimeout(timeoutId);
-          this.socket.destroy();
           
+          // Step 1: Send ACK back to machine (protocol requirement)
+          const ACK_BYTE = Buffer.from([0x06]);
+          this.socket.write(ACK_BYTE);
+          logger.info(`C2000 TCP ${this.ip}:${this.port} - ACK sent to machine (end of dialogue)`);
+          
+          // Step 2: Parse response
           const result = this.parseStatusResponse(responseBuffer);
+          
+          // Step 3: Close connection gracefully (machine will close after receiving ACK)
+          this.socket.end();
+          
           resolve(result);
         }
       });
