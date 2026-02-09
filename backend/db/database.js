@@ -67,7 +67,7 @@ async function initializeDatabase() {
     `;
 
     await pool.query(createBasicTableQuery);
-    
+
     // Now add new columns if they don't exist
     const alterTableQueries = [
       // Existing basic fields (BIGINT to handle unsigned 32-bit PLC values)
@@ -90,7 +90,7 @@ async function initializeDatabase() {
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS response_time_ms INTEGER DEFAULT 0;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER DEFAULT 0;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS last_successful_poll TIMESTAMP WITH TIME ZONE;`,
-      
+
       // NEW: Extended CGI fields from GetDoorStatus (v1.24) - BIGINT for unsigned 32-bit PLC values
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS tray_pos_flag BIGINT;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS cur_tray_lift BIGINT;`,
@@ -112,26 +112,26 @@ async function initializeDatabase() {
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS button2 BIGINT;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS retry_msg BIGINT;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS abort_msg BIGINT;`,
-      
+
       // Real-time tray data (BIGINT for unsigned 32-bit PLC values)
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS current_weight BIGINT DEFAULT 0;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS tray_height BIGINT DEFAULT 0;`,
-      
+
       // CRITICAL: Add missing error message fields (were being logged but not saved!)
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS opening_msg BIGINT DEFAULT 0;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS machine_msg BIGINT DEFAULT 0;`,
-      
+
       // Uptime/Downtime tracking fields
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS last_status_change TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;`,
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS last_known_status VARCHAR(15);`,
-      
+
       // Machine lifecycle management
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;`,
-      
+
       // Serial number for machine identification
       `ALTER TABLE machine_status ADD COLUMN IF NOT EXISTS serial_no VARCHAR(50);`
     ];
-    
+
     // MIGRATION: Convert existing INTEGER columns to BIGINT to handle unsigned 32-bit PLC values
     const migrationQueries = [
       `ALTER TABLE machine_status ALTER COLUMN current_tray TYPE BIGINT;`,
@@ -201,6 +201,60 @@ async function initializeDatabase() {
 
     await pool.query(createTrayVisitsTable);
 
+    // Create error history table for tracking error occurrences
+    const createErrorHistoryTable = `
+      CREATE TABLE IF NOT EXISTS error_history (
+        id SERIAL PRIMARY KEY,
+        machine_id VARCHAR(50) NOT NULL,
+        error_code VARCHAR(10) NOT NULL,
+        error_start TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        error_end TIMESTAMP WITH TIME ZONE,
+        duration_seconds INTEGER,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_error_machine FOREIGN KEY (machine_id) REFERENCES machine_status(machine_id) ON DELETE CASCADE
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_error_history_machine_id ON error_history(machine_id);
+      CREATE INDEX IF NOT EXISTS idx_error_history_error_code ON error_history(error_code);
+      CREATE INDEX IF NOT EXISTS idx_error_history_start ON error_history(error_start);
+      CREATE INDEX IF NOT EXISTS idx_error_history_machine_code ON error_history(machine_id, error_code);
+    `;
+
+    await pool.query(createErrorHistoryTable);
+
+    // Create maintenance logs table for manual maintenance entries
+    const createMaintenanceLogsTable = `
+      CREATE TABLE IF NOT EXISTS maintenance_logs (
+        id SERIAL PRIMARY KEY,
+        machine_id VARCHAR(50) NOT NULL,
+        maintenance_type VARCHAR(30) NOT NULL CHECK (maintenance_type IN (
+          'preventive', 'corrective', 'emergency', 'inspection', 'calibration', 
+          'cleaning', 'replacement', 'lubrication', 'software_update', 
+          'safety_check', 'training', 'vendor_service', 'breakdown', 'upgrade', 'other'
+        )),
+        title VARCHAR(200) NOT NULL,
+        description TEXT,
+        performed_by VARCHAR(100),
+        started_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        completed_at TIMESTAMP WITH TIME ZONE,
+        duration_minutes INTEGER,
+        status VARCHAR(20) NOT NULL DEFAULT 'completed' CHECK (status IN ('scheduled', 'in_progress', 'completed', 'cancelled')),
+        parts_replaced TEXT,
+        cost NUMERIC(12,2),
+        notes TEXT,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_maintenance_machine FOREIGN KEY (machine_id) REFERENCES machine_status(machine_id) ON DELETE CASCADE
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_maintenance_machine_id ON maintenance_logs(machine_id);
+      CREATE INDEX IF NOT EXISTS idx_maintenance_type ON maintenance_logs(maintenance_type);
+      CREATE INDEX IF NOT EXISTS idx_maintenance_started ON maintenance_logs(started_at);
+      CREATE INDEX IF NOT EXISTS idx_maintenance_status ON maintenance_logs(status);
+    `;
+
+    await pool.query(createMaintenanceLogsTable);
+
     // Execute all ALTER TABLE statements
     for (const query of alterTableQueries) {
       try {
@@ -212,7 +266,7 @@ async function initializeDatabase() {
         }
       }
     }
-    
+
     // Execute migration queries to convert INTEGER to BIGINT
     logger.info('Running data type migrations (INTEGER -> BIGINT)...');
     for (const query of migrationQueries) {
@@ -226,7 +280,7 @@ async function initializeDatabase() {
       }
     }
     logger.info('Data type migrations completed');
-    
+
     // Update existing schema constraints and field sizes
     const schemaUpdateQueries = [
       // Update status field to allow UNREACHABLE and increase size
@@ -236,7 +290,7 @@ async function initializeDatabase() {
       // Update protocol_used field size
       `ALTER TABLE machine_status ALTER COLUMN protocol_used TYPE VARCHAR(15);`
     ];
-    
+
     for (const query of schemaUpdateQueries) {
       try {
         await pool.query(query);
@@ -245,7 +299,7 @@ async function initializeDatabase() {
         logger.warn(`Schema update warning: ${error.message}`);
       }
     }
-    
+
     // Create tray data table
     const createTrayTableQuery = `
       CREATE TABLE IF NOT EXISTS tray_data (
@@ -258,9 +312,9 @@ async function initializeDatabase() {
         UNIQUE(machine_id, tray_number)
       );
     `;
-    
+
     await pool.query(createTrayTableQuery);
-    
+
     // Create index for faster queries
     const createIndexQuery = `
       CREATE INDEX IF NOT EXISTS idx_machine_status_machine_id ON machine_status(machine_id);
@@ -270,9 +324,71 @@ async function initializeDatabase() {
       CREATE INDEX IF NOT EXISTS idx_machine_status_status_active ON machine_status(status, is_active);
       CREATE INDEX IF NOT EXISTS idx_tray_visits_machine_tray ON tray_visits(machine_id, tray_number);
     `;
-    
+
     await pool.query(createIndexQuery);
-    
+
+    // ==================== DATA VALIDATION CONSTRAINTS ====================
+    // Add CHECK constraints for data integrity (safe to run multiple times)
+    const validationConstraints = [
+      // tray_data validations
+      { table: 'tray_data', name: 'tray_data_tray_number_range', check: 'tray_number >= 1 AND tray_number <= 500' },
+      { table: 'tray_data', name: 'tray_data_height_range', check: 'height IS NULL OR (height >= 0 AND height <= 2500)' },
+      { table: 'tray_data', name: 'tray_data_weight_range', check: 'weight IS NULL OR (weight >= 0 AND weight <= 800)' },
+
+      // machine_status validations
+      { table: 'machine_status', name: 'machine_status_port_range', check: 'port >= 1 AND port <= 65535' },
+      { table: 'machine_status', name: 'machine_status_total_trays_range', check: 'total_trays IS NULL OR (total_trays >= 1 AND total_trays <= 500)' },
+      { table: 'machine_status', name: 'machine_status_response_time_positive', check: 'response_time_ms >= 0' },
+
+      // error_history validations
+      { table: 'error_history', name: 'error_history_duration_positive', check: 'duration_seconds IS NULL OR duration_seconds >= 0' },
+      { table: 'error_history', name: 'error_history_date_order', check: 'error_end IS NULL OR error_end >= error_start' },
+
+      // tray_visits validations
+      { table: 'tray_visits', name: 'tray_visits_tray_range', check: 'tray_number >= 1 AND tray_number <= 500' },
+      { table: 'tray_visits', name: 'tray_visits_duration_positive', check: 'duration_seconds IS NULL OR duration_seconds >= 0' },
+      { table: 'tray_visits', name: 'tray_visits_date_order', check: 'departure_time IS NULL OR departure_time >= arrival_time' },
+      { table: 'tray_visits', name: 'tray_visits_height_range', check: 'tray_height IS NULL OR (tray_height >= 0 AND tray_height <= 2500)' },
+
+      // session_history validations
+      { table: 'session_history', name: 'session_history_duration_positive', check: 'duration_seconds >= 0' },
+      { table: 'session_history', name: 'session_history_date_order', check: 'session_end IS NULL OR session_end >= session_start' },
+
+      // maintenance_logs validations
+      { table: 'maintenance_logs', name: 'maintenance_logs_duration_positive', check: 'duration_minutes IS NULL OR duration_minutes >= 0' },
+      { table: 'maintenance_logs', name: 'maintenance_logs_cost_positive', check: 'cost IS NULL OR cost >= 0' },
+      { table: 'maintenance_logs', name: 'maintenance_logs_date_order', check: 'completed_at IS NULL OR completed_at >= started_at' }
+    ];
+
+    logger.info('Adding data validation constraints...');
+    for (const constraint of validationConstraints) {
+      try {
+        // Drop if exists first (safe for re-runs)
+        await pool.query(`ALTER TABLE ${constraint.table} DROP CONSTRAINT IF EXISTS ${constraint.name};`);
+        // Add the constraint
+        await pool.query(`ALTER TABLE ${constraint.table} ADD CONSTRAINT ${constraint.name} CHECK (${constraint.check});`);
+      } catch (error) {
+        // Only warn, don't fail - constraint might fail if bad data exists
+        if (!error.message.includes('does not exist')) {
+          logger.warn(`Constraint ${constraint.name}: ${error.message}`);
+        }
+      }
+    }
+    logger.info('Data validation constraints applied');
+
+    // Add foreign key to tray_data for referential integrity
+    try {
+      await pool.query(`ALTER TABLE tray_data DROP CONSTRAINT IF EXISTS fk_tray_data_machine;`);
+      await pool.query(`
+        ALTER TABLE tray_data 
+        ADD CONSTRAINT fk_tray_data_machine 
+        FOREIGN KEY (machine_id) REFERENCES machine_status(machine_id) ON DELETE CASCADE;
+      `);
+      logger.info('Foreign key added to tray_data');
+    } catch (error) {
+      logger.warn(`Foreign key warning: ${error.message}`);
+    }
+
     logger.info('Database initialized successfully');
   } catch (error) {
     logger.error('Error initializing database:', error);
@@ -387,7 +503,7 @@ async function upsertMachineStatus(machineId, machineType, ip, port, status, det
       is_active = true
     RETURNING *;
   `;
-  
+
   try {
     const params = [
       // $1-$5: Basic machine info
@@ -417,10 +533,10 @@ async function upsertMachineStatus(machineId, machineType, ip, port, status, det
       detailedData.cur_level !== undefined ? detailedData.cur_level : null,
       // Validate total_trays to prevent corruption (max 1000 trays for Kardex machines)
       // Reject sentinel values with MSB set (0x80000000 range: 2147483648+)
-      (detailedData.total_trays !== undefined && 
-       detailedData.total_trays > 0 && 
-       detailedData.total_trays <= 1000 &&
-       detailedData.total_trays < 2147483648 - 1000) 
+      (detailedData.total_trays !== undefined &&
+        detailedData.total_trays > 0 &&
+        detailedData.total_trays <= 1000 &&
+        detailedData.total_trays < 2147483648 - 1000)
         ? detailedData.total_trays : null,  // $26: Total tray capacity
       detailedData.cur_level_lower !== undefined ? detailedData.cur_level_lower : null,
       detailedData.cur_level_upper !== undefined ? detailedData.cur_level_upper : null,
@@ -443,23 +559,23 @@ async function upsertMachineStatus(machineId, machineType, ip, port, status, det
       // $43: Serial number
       serialNo
     ];
-    
+
     // Get old state before update for session tracking
     const oldStateQuery = `SELECT status, last_known_status FROM machine_status WHERE machine_id = $1`;
     const oldStateResult = await pool.query(oldStateQuery, [machineId]);
     const oldStatus = oldStateResult.rows[0]?.status;
     const oldKnownStatus = oldStateResult.rows[0]?.last_known_status;
-    
+
     // Execute the upsert
     const result = await pool.query(query, params);
     const newStatus = result.rows[0].status;
-    
+
     // Log session change ONLY when transitioning between meaningful states (RUNNING/ERROR)
     // Ignore UNREACHABLE as it's a monitoring issue, not a machine state
     const meaningfulOldStatus = oldKnownStatus || oldStatus;
     const isOldMeaningful = meaningfulOldStatus && ['RUNNING', 'ERROR'].includes(meaningfulOldStatus);
     const isNewMeaningful = ['RUNNING', 'ERROR'].includes(newStatus);
-    
+
     // Only log session changes after machine exists in database
     try {
       if (isOldMeaningful && isNewMeaningful && meaningfulOldStatus !== newStatus) {
@@ -480,7 +596,7 @@ async function upsertMachineStatus(machineId, machineType, ip, port, status, det
       // Log but don't fail the main operation if session tracking fails
       logger.warn(`Session tracking failed for ${machineId}: ${sessionError.message}`);
     }
-    
+
     return result.rows[0];
   } catch (error) {
     logger.error(`Error upserting machine status for ${machineId}:`, error);
@@ -523,7 +639,7 @@ async function getAllMachineStatuses(includeInactive = false) {
     ${activeFilter}
     ORDER BY machine_type, machine_id;
   `;
-  
+
   try {
     const result = await pool.query(query);
     return result.rows;
@@ -540,7 +656,7 @@ async function getMachineStatus(machineId) {
     FROM machine_status
     WHERE machine_id = $1;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId]);
     return result.rows[0];
@@ -583,7 +699,7 @@ async function upsertTrayData(machineId, trayNumber, height, weight) {
       last_updated = CURRENT_TIMESTAMP
     RETURNING *;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, trayNumber, height, weight]);
     return result.rows[0];
@@ -601,7 +717,7 @@ async function getTrayDataByMachine(machineId) {
     WHERE machine_id = $1
     ORDER BY tray_number ASC;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId]);
     return result.rows;
@@ -616,7 +732,7 @@ async function getTrayDataByMachines(machineIds) {
   if (!machineIds || machineIds.length === 0) {
     return {};
   }
-  
+
   const placeholders = machineIds.map((_, i) => `$${i + 1}`).join(',');
   const query = `
     SELECT machine_id, tray_number, height, weight, last_updated
@@ -624,16 +740,16 @@ async function getTrayDataByMachines(machineIds) {
     WHERE machine_id IN (${placeholders})
     ORDER BY machine_id, tray_number ASC;
   `;
-  
+
   try {
     const result = await pool.query(query, machineIds);
-    
+
     // Group by machine_id for easy lookup
     const trayDataMap = {};
     machineIds.forEach(id => {
       trayDataMap[id] = [];
     });
-    
+
     result.rows.forEach(row => {
       trayDataMap[row.machine_id].push({
         tray_number: row.tray_number,
@@ -642,7 +758,7 @@ async function getTrayDataByMachines(machineIds) {
         last_updated: row.last_updated
       });
     });
-    
+
     return trayDataMap;
   } catch (error) {
     logger.error(`Error getting batch tray data:`, error);
@@ -658,12 +774,12 @@ async function logSessionChange(machineId, newState, oldState) {
       'SELECT machine_id FROM machine_status WHERE machine_id = $1',
       [machineId]
     );
-    
+
     if (machineCheck.rows.length === 0) {
       logger.warn(`Cannot log session for non-existent machine: ${machineId}`);
       return;
     }
-    
+
     // Close ANY open session when state changes (including when entering UNREACHABLE)
     // This prevents double-counting when machine goes: RUNNING → UNREACHABLE → RUNNING
     if (oldState && oldState !== newState) {
@@ -681,7 +797,7 @@ async function logSessionChange(machineId, newState, oldState) {
         logger.debug(`Closed ${oldState} session for ${machineId} (duration: ${result.rows[0].duration_seconds}s)`);
       }
     }
-    
+
     // Start new session for RUNNING or ERROR states only (ignore UNREACHABLE)
     // UNREACHABLE = monitoring issue, not counted in uptime/downtime
     if (newState === 'RUNNING' || newState === 'ERROR') {
@@ -733,7 +849,7 @@ async function getSessionStats(machineId, startDate, endDate) {
       COUNT(CASE WHEN state = 'ERROR' THEN 1 END) as error_sessions
     FROM overlapped;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, startDate, endDate]);
     return result.rows[0] || {
@@ -782,7 +898,7 @@ async function getAllMachinesSessionStats(startDate, endDate) {
     FROM overlapped
     GROUP BY machine_id;
   `;
-  
+
   try {
     const result = await pool.query(query, [startDate, endDate]);
     return result.rows;
@@ -807,13 +923,13 @@ async function getActiveMachineIds() {
 // Mark machines as inactive
 async function markMachinesInactive(machineIds) {
   if (!machineIds || machineIds.length === 0) return;
-  
+
   const query = `
     UPDATE machine_status 
     SET is_active = false 
     WHERE machine_id = ANY($1);
   `;
-  
+
   try {
     await pool.query(query, [machineIds]);
     logger.info(`Marked ${machineIds.length} machines as inactive`);
@@ -826,13 +942,13 @@ async function markMachinesInactive(machineIds) {
 // Mark machines as active
 async function markMachinesActive(machineIds) {
   if (!machineIds || machineIds.length === 0) return;
-  
+
   const query = `
     UPDATE machine_status 
     SET is_active = true 
     WHERE machine_id = ANY($1);
   `;
-  
+
   try {
     await pool.query(query, [machineIds]);
     logger.info(`Marked ${machineIds.length} machines as active`);
@@ -849,7 +965,7 @@ async function recordTrayArrival(machineId, trayNumber, trayHeight = null) {
     VALUES ($1, $2, CURRENT_TIMESTAMP, $3)
     RETURNING id;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, trayNumber, trayHeight]);
     logger.debug(`Tray arrival recorded: Machine=${machineId}, Tray=${trayNumber}, ID=${result.rows[0].id}`);
@@ -872,7 +988,7 @@ async function recordTrayDeparture(machineId, trayNumber) {
       AND departure_time IS NULL
     RETURNING id, duration_seconds;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, trayNumber]);
     if (result.rows.length > 0) {
@@ -893,14 +1009,14 @@ async function getTrayVisitCount(machineId, trayNumber, timeRange = null) {
     FROM tray_visits
     WHERE machine_id = $1 AND tray_number = $2
   `;
-  
+
   const params = [machineId, trayNumber];
-  
+
   if (timeRange) {
     query += ` AND arrival_time >= $3`;
     params.push(timeRange);
   }
-  
+
   try {
     const result = await pool.query(query, params);
     return result.rows[0].total_visits;
@@ -921,7 +1037,7 @@ async function getTrayVisitStats(machineId, trayNumber) {
     FROM tray_visits
     WHERE machine_id = $1 AND tray_number = $2;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, trayNumber]);
     return result.rows[0];
@@ -950,7 +1066,7 @@ async function getLastKnownTrayStates() {
     FROM latest_visits
     WHERE departure_time IS NULL;
   `;
-  
+
   try {
     const result = await pool.query(query);
     return result.rows;
@@ -971,7 +1087,7 @@ async function closeAllOpenSessions() {
       AND state IN ('RUNNING', 'ERROR')
     RETURNING machine_id, state, duration_seconds;
   `;
-  
+
   // CRITICAL FIX: Finalize downtime AND transition to UNREACHABLE to prevent false accumulation
   // When server shuts down, machines become unreachable (service is off)
   // This prevents downtime from continuing to accumulate during service downtime
@@ -991,7 +1107,7 @@ async function closeAllOpenSessions() {
     WHERE is_active = true
     RETURNING machine_id, total_downtime_seconds, last_known_status;
   `;
-  
+
   try {
     // Close sessions in session_history
     const sessionResult = await pool.query(sessionQuery);
@@ -1001,7 +1117,7 @@ async function closeAllOpenSessions() {
         logger.info(`  └─ ${row.machine_id}: ${row.state} session (${Math.round(row.duration_seconds)}s)`);
       });
     }
-    
+
     // Clear downtime tracking and transition to UNREACHABLE
     const downtimeResult = await pool.query(clearDowntimeQuery);
     if (downtimeResult.rows.length > 0) {
@@ -1010,7 +1126,7 @@ async function closeAllOpenSessions() {
         logger.info(`  └─ ${row.machine_id}: Last status was ${row.last_known_status}`);
       });
     }
-    
+
     return sessionResult.rows.length;
   } catch (error) {
     logger.error(`Error closing open sessions: ${error.message}`);
@@ -1032,7 +1148,7 @@ async function getMostActiveTrays(machineId, limit = 10) {
     ORDER BY visit_count DESC
     LIMIT $2;
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId, limit]);
     return result.rows;
@@ -1075,7 +1191,7 @@ async function upsertTrayDetailData(machineId, trayData) {
       last_queried = EXCLUDED.last_queried,
       updated_at = CURRENT_TIMESTAMP
   `;
-  
+
   const values = [
     machineId,
     trayData.trayNumber,
@@ -1088,7 +1204,7 @@ async function upsertTrayDetailData(machineId, trayData) {
     trayData.hostId,
     new Date()
   ];
-  
+
   try {
     await pool.query(query, values);
     logger.debug(`Stored tray detail for ${machineId}: Tray ${trayData.trayNumber}`);
@@ -1107,7 +1223,7 @@ async function getAllTrayDetails(machineId) {
     WHERE machine_id = $1 
     ORDER BY tray_number
   `;
-  
+
   try {
     const result = await pool.query(query, [machineId]);
     return result.rows;
@@ -1127,7 +1243,7 @@ async function recordTrayScan(machineId, scanResult) {
       failed_queries, scan_duration_ms, started_at, completed_at, status
     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
   `;
-  
+
   const values = [
     machineId,
     `scan_${Date.now()}`,
@@ -1139,11 +1255,728 @@ async function recordTrayScan(machineId, scanResult) {
     new Date(),
     'completed'
   ];
-  
+
   try {
     await pool.query(query, values);
   } catch (error) {
     logger.error(`Failed to record tray scan for ${machineId}:`, error);
+  }
+}
+
+// ==================== ERROR HISTORY FUNCTIONS ====================
+
+// Track error state changes and log to error_history table
+// This should be called from upsertMachineStatus when error_code changes
+async function logErrorChange(machineId, newErrorCode, oldErrorCode) {
+  try {
+    // If error is clearing (new code is 0000 or 0), close any open error sessions
+    if (newErrorCode === '0000' || newErrorCode === '0' || !newErrorCode) {
+      // Close any open error session
+      const closeQuery = `
+        UPDATE error_history
+        SET error_end = CURRENT_TIMESTAMP,
+            duration_seconds = EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start))
+        WHERE machine_id = $1 AND error_end IS NULL
+        RETURNING *;
+      `;
+      const result = await pool.query(closeQuery, [machineId]);
+      if (result.rows.length > 0) {
+        logger.debug(`Closed error session for ${machineId}: ${result.rows[0].error_code}`);
+      }
+      return;
+    }
+
+    // If there's an active error but code is changing, close old and start new
+    if (oldErrorCode && oldErrorCode !== '0000' && oldErrorCode !== '0' && oldErrorCode !== newErrorCode) {
+      const closeQuery = `
+        UPDATE error_history
+        SET error_end = CURRENT_TIMESTAMP,
+            duration_seconds = EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start))
+        WHERE machine_id = $1 AND error_end IS NULL;
+      `;
+      await pool.query(closeQuery, [machineId]);
+    }
+
+    // Check if this error is already active (to avoid duplicate entries)
+    const checkQuery = `
+      SELECT id FROM error_history 
+      WHERE machine_id = $1 AND error_code = $2 AND error_end IS NULL;
+    `;
+    const existingError = await pool.query(checkQuery, [machineId, newErrorCode]);
+
+    if (existingError.rows.length === 0) {
+      // Start new error session
+      const insertQuery = `
+        INSERT INTO error_history (machine_id, error_code, error_start)
+        VALUES ($1, $2, CURRENT_TIMESTAMP)
+        RETURNING *;
+      `;
+      await pool.query(insertQuery, [machineId, newErrorCode]);
+      logger.info(`New error logged for ${machineId}: ${newErrorCode}`);
+    }
+  } catch (error) {
+    logger.error(`Error logging error change for ${machineId}:`, error);
+    // Don't throw - error tracking shouldn't break main flow
+  }
+}
+
+// Get error history for a specific machine with optional date filtering
+async function getErrorHistory(machineId, limit = 50, startDate = null, endDate = null) {
+  let query;
+  let params;
+
+  if (startDate && endDate) {
+    // With date filtering
+    query = `
+      SELECT 
+        id,
+        machine_id,
+        error_code,
+        error_start,
+        error_end,
+        duration_seconds,
+        CASE WHEN error_end IS NULL THEN true ELSE false END as is_active,
+        CASE WHEN error_end IS NULL THEN 
+          EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start))
+        ELSE duration_seconds END as total_duration_seconds
+      FROM error_history
+      WHERE machine_id = $1 
+        AND error_start >= $2 
+        AND error_start <= $3
+      ORDER BY error_start DESC
+      LIMIT $4;
+    `;
+    params = [machineId, startDate, endDate, limit];
+  } else {
+    // Without date filtering (original behavior)
+    query = `
+      SELECT 
+        id,
+        machine_id,
+        error_code,
+        error_start,
+        error_end,
+        duration_seconds,
+        CASE WHEN error_end IS NULL THEN true ELSE false END as is_active,
+        CASE WHEN error_end IS NULL THEN 
+          EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start))
+        ELSE duration_seconds END as total_duration_seconds
+      FROM error_history
+      WHERE machine_id = $1
+      ORDER BY error_start DESC
+      LIMIT $2;
+    `;
+    params = [machineId, limit];
+  }
+
+  try {
+    const result = await pool.query(query, params);
+    return result.rows;
+  } catch (error) {
+    logger.error(`Error getting error history for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// Get error statistics for a machine with optional date filtering
+async function getErrorStats(machineId, startDate = null, endDate = null) {
+  let dateFilter = '';
+  let params = [machineId];
+
+  if (startDate && endDate) {
+    dateFilter = 'AND error_start >= $2 AND error_start <= $3';
+    params = [machineId, startDate, endDate];
+  }
+
+  const query = `
+    WITH error_summary AS (
+      SELECT 
+        error_code,
+        COUNT(*) as occurrence_count,
+        SUM(COALESCE(duration_seconds, EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start)))) as total_duration,
+        MAX(error_start) as last_occurrence,
+        MIN(error_start) as first_occurrence
+      FROM error_history
+      WHERE machine_id = $1 ${dateFilter}
+      GROUP BY error_code
+    )
+    SELECT 
+      error_code,
+      occurrence_count,
+      total_duration,
+      last_occurrence,
+      first_occurrence,
+      ROUND(total_duration::numeric / occurrence_count, 2) as avg_duration
+    FROM error_summary
+    ORDER BY occurrence_count DESC
+    LIMIT 20;
+  `;
+
+  const totalQuery = `
+    SELECT 
+      COUNT(*) as total_errors,
+      COUNT(CASE WHEN error_end IS NULL THEN 1 END) as active_errors,
+      SUM(COALESCE(duration_seconds, 0)) as total_error_duration,
+      MIN(error_start) as first_error_ever,
+      MAX(error_start) as last_error_ever
+    FROM error_history
+    WHERE machine_id = $1 ${dateFilter};
+  `;
+
+  const recentQuery = `
+    SELECT 
+      COUNT(*) as errors_today,
+      SUM(COALESCE(duration_seconds, EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start)))) as duration_today
+    FROM error_history
+    WHERE machine_id = $1 
+      AND error_start >= CURRENT_DATE;
+  `;
+
+  try {
+    const [summaryResult, totalResult, recentResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(totalQuery, params),
+      pool.query(recentQuery, [machineId])
+    ]);
+
+    return {
+      error_summary: summaryResult.rows,
+      totals: totalResult.rows[0] || { total_errors: 0, active_errors: 0 },
+      today: recentResult.rows[0] || { errors_today: 0, duration_today: 0 }
+    };
+  } catch (error) {
+    logger.error(`Error getting error stats for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// Get current active error for a machine
+async function getCurrentError(machineId) {
+  const query = `
+    SELECT 
+      error_code,
+      error_start,
+      EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start)) as active_duration_seconds
+    FROM error_history
+    WHERE machine_id = $1 AND error_end IS NULL
+    ORDER BY error_start DESC
+    LIMIT 1;
+  `;
+
+  try {
+    const result = await pool.query(query, [machineId]);
+    return result.rows[0] || null;
+  } catch (error) {
+    logger.error(`Error getting current error for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// ==================== MAINTENANCE LOGS FUNCTIONS ====================
+
+// Create a new maintenance log entry
+async function createMaintenanceLog(machineId, logData) {
+  const query = `
+    INSERT INTO maintenance_logs (
+      machine_id, maintenance_type, title, description, performed_by,
+      started_at, completed_at, duration_minutes, status, parts_replaced, cost, notes
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    RETURNING *;
+  `;
+
+  try {
+    const params = [
+      machineId,
+      logData.maintenance_type || 'other',
+      logData.title,
+      logData.description || null,
+      logData.performed_by || null,
+      logData.started_at || new Date(),
+      logData.completed_at || null,
+      logData.duration_minutes || null,
+      logData.status || 'completed',
+      logData.parts_replaced || null,
+      logData.cost || null,
+      logData.notes || null
+    ];
+
+    const result = await pool.query(query, params);
+    logger.debug(`Created maintenance log for ${machineId}: ${logData.title}`);
+    return result.rows[0];
+  } catch (error) {
+    logger.error(`Error creating maintenance log for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// Get maintenance logs for a machine with optional filtering
+async function getMaintenanceLogs(machineId, options = {}) {
+  const limit = options.limit || 100;
+  const offset = options.offset || 0;
+  const status = options.status || null;
+  const maintenanceType = options.maintenance_type || null;
+  const startDate = options.startDate || null;
+  const endDate = options.endDate || null;
+
+  let query = `
+    SELECT *
+    FROM maintenance_logs
+    WHERE machine_id = $1
+  `;
+  const params = [machineId];
+  let paramIndex = 2;
+
+  if (status) {
+    query += ` AND status = $${paramIndex}`;
+    params.push(status);
+    paramIndex++;
+  }
+
+  if (maintenanceType) {
+    query += ` AND maintenance_type = $${paramIndex}`;
+    params.push(maintenanceType);
+    paramIndex++;
+  }
+
+  if (startDate) {
+    query += ` AND started_at >= $${paramIndex}`;
+    params.push(startDate);
+    paramIndex++;
+  }
+
+  if (endDate) {
+    query += ` AND started_at <= $${paramIndex}`;
+    params.push(endDate);
+    paramIndex++;
+  }
+
+  query += ` ORDER BY started_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+  params.push(limit, offset);
+
+  try {
+    const result = await pool.query(query, params);
+    return result.rows;
+  } catch (error) {
+    logger.error(`Error getting maintenance logs for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// Get a single maintenance log by ID
+async function getMaintenanceLogById(logId) {
+  const query = `SELECT * FROM maintenance_logs WHERE id = $1`;
+
+  try {
+    const result = await pool.query(query, [logId]);
+    return result.rows[0] || null;
+  } catch (error) {
+    logger.error(`Error getting maintenance log ${logId}:`, error);
+    throw error;
+  }
+}
+
+// Update a maintenance log entry
+async function updateMaintenanceLog(logId, logData) {
+  const query = `
+    UPDATE maintenance_logs
+    SET 
+      maintenance_type = COALESCE($2, maintenance_type),
+      title = COALESCE($3, title),
+      description = COALESCE($4, description),
+      performed_by = COALESCE($5, performed_by),
+      started_at = COALESCE($6, started_at),
+      completed_at = COALESCE($7, completed_at),
+      duration_minutes = COALESCE($8, duration_minutes),
+      status = COALESCE($9, status),
+      parts_replaced = COALESCE($10, parts_replaced),
+      cost = COALESCE($11, cost),
+      notes = COALESCE($12, notes),
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+    RETURNING *;
+  `;
+
+  try {
+    const params = [
+      logId,
+      logData.maintenance_type || null,
+      logData.title || null,
+      logData.description || null,
+      logData.performed_by || null,
+      logData.started_at || null,
+      logData.completed_at || null,
+      logData.duration_minutes || null,
+      logData.status || null,
+      logData.parts_replaced || null,
+      logData.cost || null,
+      logData.notes || null
+    ];
+
+    const result = await pool.query(query, params);
+    if (result.rows.length === 0) {
+      return null;
+    }
+    logger.debug(`Updated maintenance log ${logId}`);
+    return result.rows[0];
+  } catch (error) {
+    logger.error(`Error updating maintenance log ${logId}:`, error);
+    throw error;
+  }
+}
+
+// Delete a maintenance log entry
+async function deleteMaintenanceLog(logId) {
+  const query = `DELETE FROM maintenance_logs WHERE id = $1 RETURNING *`;
+
+  try {
+    const result = await pool.query(query, [logId]);
+    if (result.rows.length > 0) {
+      logger.debug(`Deleted maintenance log ${logId}`);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    logger.error(`Error deleting maintenance log ${logId}:`, error);
+    throw error;
+  }
+}
+
+// Get maintenance statistics for a machine
+async function getMaintenanceStats(machineId) {
+  const query = `
+    SELECT 
+      COUNT(*) as total_logs,
+      COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_count,
+      COUNT(CASE WHEN status = 'scheduled' THEN 1 END) as scheduled_count,
+      COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_count,
+      SUM(COALESCE(cost, 0)) as total_cost,
+      SUM(COALESCE(duration_minutes, 0)) as total_duration_minutes,
+      AVG(COALESCE(duration_minutes, 0)) as avg_duration_minutes,
+      MAX(started_at) as last_maintenance,
+      MIN(started_at) as first_maintenance
+    FROM maintenance_logs
+    WHERE machine_id = $1;
+  `;
+
+  const byTypeQuery = `
+    SELECT 
+      maintenance_type,
+      COUNT(*) as count,
+      SUM(COALESCE(cost, 0)) as total_cost,
+      SUM(COALESCE(duration_minutes, 0)) as total_duration
+    FROM maintenance_logs
+    WHERE machine_id = $1
+    GROUP BY maintenance_type
+    ORDER BY count DESC;
+  `;
+
+  const recentQuery = `
+    SELECT *
+    FROM maintenance_logs
+    WHERE machine_id = $1
+    ORDER BY started_at DESC
+    LIMIT 5;
+  `;
+
+  try {
+    const [statsResult, byTypeResult, recentResult] = await Promise.all([
+      pool.query(query, [machineId]),
+      pool.query(byTypeQuery, [machineId]),
+      pool.query(recentQuery, [machineId])
+    ]);
+
+    return {
+      summary: statsResult.rows[0] || { total_logs: 0 },
+      by_type: byTypeResult.rows,
+      recent: recentResult.rows
+    };
+  } catch (error) {
+    logger.error(`Error getting maintenance stats for ${machineId}:`, error);
+    throw error;
+  }
+}
+
+// Get upcoming scheduled maintenance for all machines
+async function getUpcomingMaintenance() {
+  const query = `
+    SELECT ml.*, ms.serial_no, ms.machine_type
+    FROM maintenance_logs ml
+    LEFT JOIN machine_status ms ON ml.machine_id = ms.machine_id
+    WHERE ml.status = 'scheduled'
+    AND ml.started_at >= CURRENT_TIMESTAMP
+    ORDER BY ml.started_at ASC
+    LIMIT 50;
+  `;
+
+  try {
+    const result = await pool.query(query);
+    return result.rows;
+  } catch (error) {
+    logger.error('Error getting upcoming maintenance:', error);
+    throw error;
+  }
+}
+
+// ==================== MONTHLY REPORTS FUNCTIONS ====================
+
+// Get monthly error breakdown by error code
+async function getMonthlyErrorBreakdown(machineId = null, year = null) {
+  const targetYear = year || new Date().getFullYear();
+
+  let machineFilter = '';
+  let params = [targetYear];
+
+  if (machineId) {
+    machineFilter = 'AND machine_id = $2';
+    params.push(machineId);
+  }
+
+  const query = `
+    WITH monthly_errors AS (
+      SELECT 
+        EXTRACT(MONTH FROM error_start) as month,
+        error_code,
+        COUNT(*) as occurrence_count,
+        SUM(COALESCE(duration_seconds, 
+          CASE WHEN error_end IS NULL 
+            THEN EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - error_start))
+            ELSE 0 
+          END
+        )) as total_duration_seconds
+      FROM error_history
+      WHERE EXTRACT(YEAR FROM error_start) = $1 ${machineFilter}
+      GROUP BY EXTRACT(MONTH FROM error_start), error_code
+    )
+    SELECT 
+      month::INTEGER,
+      error_code,
+      occurrence_count::INTEGER,
+      ROUND(total_duration_seconds / 3600, 2) as total_duration_hours
+    FROM monthly_errors
+    ORDER BY month, occurrence_count DESC;
+  `;
+
+  try {
+    const result = await pool.query(query, params);
+
+    // Group by month for easier frontend consumption
+    const grouped = {};
+    for (let m = 1; m <= 12; m++) {
+      grouped[m] = [];
+    }
+
+    result.rows.forEach(row => {
+      grouped[row.month].push({
+        error_code: row.error_code,
+        count: row.occurrence_count,
+        duration_hours: parseFloat(row.total_duration_hours) || 0
+      });
+    });
+
+    return grouped;
+  } catch (error) {
+    logger.error('Error getting monthly error breakdown:', error);
+    throw error;
+  }
+}
+
+// Get monthly tray activity (operations count and load metrics)
+async function getMonthlyTrayActivity(machineId = null, year = null) {
+  const targetYear = year || new Date().getFullYear();
+
+  let machineFilter = '';
+  let params = [targetYear];
+
+  if (machineId) {
+    machineFilter = 'AND machine_id = $2';
+    params.push(machineId);
+  }
+
+  const query = `
+    WITH monthly_activity AS (
+      SELECT 
+        EXTRACT(MONTH FROM arrival_time) as month,
+        COUNT(*) as total_operations,
+        COUNT(DISTINCT tray_number) as unique_trays_accessed,
+        AVG(duration_seconds) FILTER (WHERE duration_seconds IS NOT NULL) as avg_operation_duration,
+        MAX(duration_seconds) as max_operation_duration
+      FROM tray_visits
+      WHERE EXTRACT(YEAR FROM arrival_time) = $1 ${machineFilter}
+      GROUP BY EXTRACT(MONTH FROM arrival_time)
+    )
+    SELECT 
+      month::INTEGER,
+      total_operations::INTEGER,
+      unique_trays_accessed::INTEGER,
+      ROUND(avg_operation_duration, 1) as avg_duration_seconds,
+      max_operation_duration::INTEGER as max_duration_seconds
+    FROM monthly_activity
+    ORDER BY month;
+  `;
+
+  // Get daily peak for each month
+  const peakQuery = `
+    WITH daily_counts AS (
+      SELECT 
+        EXTRACT(MONTH FROM arrival_time) as month,
+        DATE(arrival_time) as day,
+        COUNT(*) as day_count
+      FROM tray_visits
+      WHERE EXTRACT(YEAR FROM arrival_time) = $1 ${machineFilter}
+      GROUP BY EXTRACT(MONTH FROM arrival_time), DATE(arrival_time)
+    ),
+    peak_days AS (
+      SELECT DISTINCT ON (month)
+        month::INTEGER,
+        day as peak_day,
+        day_count::INTEGER as peak_count
+      FROM daily_counts
+      ORDER BY month, day_count DESC
+    )
+    SELECT * FROM peak_days ORDER BY month;
+  `;
+
+  try {
+    const [activityResult, peakResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(peakQuery, params)
+    ]);
+
+    // Create result for all 12 months
+    const monthlyData = {};
+    for (let m = 1; m <= 12; m++) {
+      monthlyData[m] = {
+        total_operations: 0,
+        unique_trays_accessed: 0,
+        avg_duration_seconds: 0,
+        max_duration_seconds: 0,
+        peak_day: null,
+        peak_count: 0
+      };
+    }
+
+    // Merge activity data
+    activityResult.rows.forEach(row => {
+      monthlyData[row.month] = {
+        ...monthlyData[row.month],
+        total_operations: row.total_operations,
+        unique_trays_accessed: row.unique_trays_accessed,
+        avg_duration_seconds: parseFloat(row.avg_duration_seconds) || 0,
+        max_duration_seconds: row.max_duration_seconds || 0
+      };
+    });
+
+    // Merge peak data
+    peakResult.rows.forEach(row => {
+      if (monthlyData[row.month]) {
+        monthlyData[row.month].peak_day = row.peak_day;
+        monthlyData[row.month].peak_count = row.peak_count;
+      }
+    });
+
+    return monthlyData;
+  } catch (error) {
+    logger.error('Error getting monthly tray activity:', error);
+    throw error;
+  }
+}
+
+// Get monthly maintenance/breakdown breakdown by type
+async function getMonthlyMaintenanceBreakdown(machineId = null, year = null) {
+  const targetYear = year || new Date().getFullYear();
+
+  let machineFilter = '';
+  let params = [targetYear];
+
+  if (machineId) {
+    machineFilter = 'AND machine_id = $2';
+    params.push(machineId);
+  }
+
+  const query = `
+    WITH monthly_maintenance AS (
+      SELECT 
+        EXTRACT(MONTH FROM started_at) as month,
+        maintenance_type,
+        status,
+        COUNT(*) as log_count,
+        SUM(COALESCE(duration_minutes, 0)) as total_duration_minutes,
+        SUM(COALESCE(cost, 0)) as total_cost
+      FROM maintenance_logs
+      WHERE EXTRACT(YEAR FROM started_at) = $1 ${machineFilter}
+      GROUP BY EXTRACT(MONTH FROM started_at), maintenance_type, status
+    )
+    SELECT 
+      month::INTEGER,
+      maintenance_type,
+      status,
+      log_count::INTEGER,
+      ROUND(total_duration_minutes / 60, 2) as total_hours,
+      total_cost::NUMERIC
+    FROM monthly_maintenance
+    ORDER BY month, log_count DESC;
+  `;
+
+  // Summary query for preventive vs corrective
+  const summaryQuery = `
+    SELECT 
+      EXTRACT(MONTH FROM started_at)::INTEGER as month,
+      COUNT(*) FILTER (WHERE maintenance_type IN ('preventive', 'inspection', 'calibration', 'cleaning', 'lubrication')) as preventive_count,
+      COUNT(*) FILTER (WHERE maintenance_type IN ('corrective', 'emergency', 'replacement', 'breakdown')) as corrective_count,
+      COUNT(*) FILTER (WHERE maintenance_type = 'breakdown') as breakdown_count
+    FROM maintenance_logs
+    WHERE EXTRACT(YEAR FROM started_at) = $1 ${machineFilter}
+    GROUP BY EXTRACT(MONTH FROM started_at)
+    ORDER BY month;
+  `;
+
+  try {
+    const [detailResult, summaryResult] = await Promise.all([
+      pool.query(query, params),
+      pool.query(summaryQuery, params)
+    ]);
+
+    // Create result for all 12 months
+    const monthlyData = {};
+    for (let m = 1; m <= 12; m++) {
+      monthlyData[m] = {
+        by_type: [],
+        preventive_count: 0,
+        corrective_count: 0,
+        breakdown_count: 0,
+        total_hours: 0,
+        total_cost: 0
+      };
+    }
+
+    // Merge detail data
+    detailResult.rows.forEach(row => {
+      if (!monthlyData[row.month].by_type) {
+        monthlyData[row.month].by_type = [];
+      }
+      monthlyData[row.month].by_type.push({
+        type: row.maintenance_type,
+        status: row.status,
+        count: row.log_count,
+        hours: parseFloat(row.total_hours) || 0,
+        cost: parseFloat(row.total_cost) || 0
+      });
+      monthlyData[row.month].total_hours += parseFloat(row.total_hours) || 0;
+      monthlyData[row.month].total_cost += parseFloat(row.total_cost) || 0;
+    });
+
+    // Merge summary data
+    summaryResult.rows.forEach(row => {
+      monthlyData[row.month].preventive_count = parseInt(row.preventive_count) || 0;
+      monthlyData[row.month].corrective_count = parseInt(row.corrective_count) || 0;
+      monthlyData[row.month].breakdown_count = parseInt(row.breakdown_count) || 0;
+    });
+
+    return monthlyData;
+  } catch (error) {
+    logger.error('Error getting monthly maintenance breakdown:', error);
+    throw error;
   }
 }
 
@@ -1175,5 +2008,23 @@ module.exports = {
   upsertTrayDetailData,
   getAllTrayDetails,
   recordTrayScan,
+  // Error history functions
+  logErrorChange,
+  getErrorHistory,
+  getErrorStats,
+  getCurrentError,
+  // Maintenance log functions
+  createMaintenanceLog,
+  getMaintenanceLogs,
+  getMaintenanceLogById,
+  updateMaintenanceLog,
+  deleteMaintenanceLog,
+  getMaintenanceStats,
+  getUpcomingMaintenance,
+  // Monthly reports functions
+  getMonthlyErrorBreakdown,
+  getMonthlyTrayActivity,
+  getMonthlyMaintenanceBreakdown,
   logger
 };
+

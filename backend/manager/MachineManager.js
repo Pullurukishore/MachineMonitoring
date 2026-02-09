@@ -1,14 +1,15 @@
 const C2000UDPClient = require('../clients/C2000UDPClient');
 const C2000TCPClient = require('../clients/C2000TCPClient');
 const C3000Client = require('../clients/C3000Client');
-const { 
-  upsertMachineStatus, 
-  upsertTrayData, 
-  recordTrayArrival, 
+const {
+  upsertMachineStatus,
+  upsertTrayData,
+  recordTrayArrival,
   recordTrayDeparture,
   getTrayVisitStats,
   getLastKnownTrayStates,
-  logger 
+  logErrorChange,
+  logger
 } = require('../db/database');
 
 // Machine status constants
@@ -25,7 +26,7 @@ class MachineManager {
     this.pollingInterval = null;
     this.pollingIntervalMs = 20000; // 20 seconds as specified
     this.isPolling = false;
-    
+
     // Performance monitoring
     this.pollingStats = {
       totalCycles: 0,
@@ -33,9 +34,12 @@ class MachineManager {
       lastCycleTime: 0,
       successRate: 0
     };
-    
+
     // Tray state tracking (to detect arrivals/departures)
     this.trayStates = new Map(); // machineId -> { trayNumber, lastSeen }
+
+    // Error state tracking (to detect error code changes)
+    this.errorStates = new Map(); // machineId -> errorCode
   }
 
   /**
@@ -45,7 +49,7 @@ class MachineManager {
     try {
       let client;
       let fallbackClient = null;
-      
+
       if (machineType === 'C2000') {
         // Use UDP ONLY - TCP is not enabled on this C2000 machine
         // Confirmed working in Hercules on UDP port 2003
@@ -58,7 +62,7 @@ class MachineManager {
       } else {
         throw new Error(`Unsupported machine type: ${machineType}`);
       }
-      
+
       this.machines.set(machineId, {
         id: machineId,
         type: machineType,
@@ -80,7 +84,7 @@ class MachineManager {
         currentInterval: this.pollingIntervalMs,
         lastSuccessTime: null
       });
-      
+
       logger.info(`Added machine ${machineId} (${machineType}) at ${ip}:${port || (machineType === 'C2000' ? 2003 : 80)}`);
       return true;
     } catch (error) {
@@ -107,14 +111,14 @@ class MachineManager {
   async initializeTrayStates() {
     try {
       const trayStates = await getLastKnownTrayStates();
-      
+
       for (const state of trayStates) {
         this.trayStates.set(state.machine_id, {
           trayNumber: parseInt(state.tray_number),
           lastSeen: new Date(state.last_seen)
         });
       }
-      
+
       if (trayStates.length > 0) {
         logger.info(`✅ Restored tray states for ${trayStates.length} machine(s) from database`);
         trayStates.forEach(state => {
@@ -159,7 +163,7 @@ class MachineManager {
    */
   shouldPollMachine(machine) {
     const now = Date.now();
-    
+
     // Circuit breaker logic
     if (machine.circuitState === 'OPEN') {
       if (now < machine.circuitOpenUntil) {
@@ -169,7 +173,7 @@ class MachineManager {
         logger.debug(`Circuit breaker for ${machine.id} moving to HALF_OPEN`);
       }
     }
-    
+
     return true;
   }
 
@@ -178,14 +182,14 @@ class MachineManager {
    */
   updateCircuitBreaker(machine, success) {
     const now = Date.now();
-    
+
     if (success) {
       machine.circuitState = 'CLOSED';
       machine.lastSuccessTime = now;
       machine.circuitOpenUntil = null;
     } else {
       machine.lastFailureTime = now;
-      
+
       // Open circuit after 5 consecutive failures
       if (machine.consecutiveErrors >= 5) {
         machine.circuitState = 'OPEN';
@@ -204,7 +208,7 @@ class MachineManager {
       logger.error(`Machine ${machineId} not found for polling`);
       return null;
     }
-    
+
     // Check circuit breaker
     if (!this.shouldPollMachine(machine)) {
       logger.debug(`Skipping ${machineId} - circuit breaker OPEN`);
@@ -219,31 +223,31 @@ class MachineManager {
 
     try {
       logger.debug(`Polling machine ${machineId} (${machine.type}) at ${machine.ip}:${machine.port}`);
-      
+
       const startTime = Date.now();
-      
+
       // Get status and detailed data from client
       let result = await machine.client.getStatus();
-      
+
       // C2000 uses UDP only (no fallback needed)
       // TCP/IP is not enabled on the C2000 machine
-      
+
       const responseTime = Date.now() - startTime;
-      
+
       // Update machine statistics
       machine.totalPolls++;
       machine.lastUpdated = new Date();
-      
+
       // Extract status and data from result
       const status = result.status || result; // Support both new {status, data} and old string format
       const clientData = result.data || null;
-      
+
       // Map client status to machine status constants
       // CRITICAL FIX: Don't convert ERROR to UNREACHABLE - they are different!
       // ERROR = Machine responded but has errors (e.g., safety device triggered, machine fault)
       // UNREACHABLE = Cannot connect to machine (network/communication issue)
       let finalStatus = status;
-      
+
       if (finalStatus === MACHINE_STATUS.RUNNING) {
         machine.successfulPolls++;
         machine.consecutiveErrors = 0;
@@ -260,9 +264,9 @@ class MachineManager {
         this.updateCircuitBreaker(machine, false);
         logger.warn(`Machine ${machineId} status: ${finalStatus} (consecutive: ${machine.consecutiveErrors})`);
       }
-      
+
       machine.lastStatus = finalStatus;
-      
+
       // Update database with real protocol data
       // FIXED: Pass ALL extended CGI fields from C3000HTTPClient to database
       const detailedData = {
@@ -271,9 +275,9 @@ class MachineManager {
         trayPosition: clientData?.tray_position || 0,
         trayDepth: clientData?.tray_depth || 0,
         quantity: clientData?.quantity || 0,
-        errorCode: finalStatus === MACHINE_STATUS.UNREACHABLE ? 'CONN' : 
-                   finalStatus === MACHINE_STATUS.ERROR ? (clientData?.error_code || 'ERR') : 
-                   (clientData?.error_code || '0000'),
+        errorCode: finalStatus === MACHINE_STATUS.UNREACHABLE ? 'CONN' :
+          finalStatus === MACHINE_STATUS.ERROR ? (clientData?.error_code || 'ERR') :
+            (clientData?.error_code || '0000'),
         accessOpeningActive: finalStatus === MACHINE_STATUS.UNREACHABLE ? false : (clientData?.access_opening_active !== false),
         unitRunning: finalStatus === MACHINE_STATUS.UNREACHABLE ? false : (clientData?.unit_running !== false),
         safetyDeviceOk: finalStatus === MACHINE_STATUS.UNREACHABLE ? false : (clientData?.safety_device_ok !== false),
@@ -283,7 +287,7 @@ class MachineManager {
         responseTimeMs: responseTime,
         consecutiveFailures: machine.consecutiveErrors,
         lastSuccessfulPoll: finalStatus === MACHINE_STATUS.RUNNING ? new Date() : null,
-        
+
         // EXTENDED CGI FIELDS (from C3000 GetDoorStatus v1.24) - CRITICAL FIX
         tray_pos_flag: clientData?.tray_pos_flag,
         cur_tray_lift: clientData?.cur_tray_lift,
@@ -308,18 +312,18 @@ class MachineManager {
         tray_height: clientData?.tray_height || 0,
         total_trays: clientData?.total_trays || 0  // Machine capacity (C3000 only)
       };
-      
+
       // Fire-and-forget DB writes for better performance (don't wait)
       upsertMachineStatus(machineId, machine.type, machine.ip, machine.port, finalStatus, detailedData, machine.serialNumber)
         .catch(error => logger.error(`DB error for ${machineId}:`, error));
-      
+
       // Store tray data if available (fire-and-forget)
       if (clientData && clientData.current_tray) {
         const trayNumber = clientData.current_tray;
         const height = clientData.tray_height || 0;
         const weight = clientData.current_weight || 0;
         const maxTrays = clientData.total_trays || 1000; // Default to 1000 if not provided
-        
+
         if (this.isValidTrayNumber(trayNumber, maxTrays)) {
           upsertTrayData(machineId, trayNumber, height, weight)
             .then(() => logger.debug(`Stored tray data for ${machineId}: Tray ${trayNumber}, Height: ${height}, Weight: ${weight}`))
@@ -328,37 +332,41 @@ class MachineManager {
           logger.warn(`Skipping invalid tray number for ${machineId}: ${trayNumber} (raw: ${clientData._raw_tray || 'N/A'})`);
         }
       }
-      
+
       // Track tray arrivals and departures (fire-and-forget)
       this.trackTrayStateChange(machineId, clientData)
         .catch(error => logger.error(`Failed to track tray state for ${machineId}:`, error));
-      
+
+      // Track error code changes for error history (fire-and-forget)
+      this.trackErrorStateChange(machineId, detailedData.errorCode)
+        .catch(error => logger.error(`Failed to track error state for ${machineId}:`, error));
+
       return {
         machineId,
         status: finalStatus,
         responseTime,
         consecutiveErrors: machine.consecutiveErrors
       };
-      
+
     } catch (error) {
       machine.consecutiveErrors++;
       machine.totalPolls++;
-      
+
       // Determine if this is a connection issue or machine error
-      const isConnectionError = error.message.includes('ECONNREFUSED') || 
-                               error.message.includes('ETIMEDOUT') ||
-                               error.message.includes('ENOTFOUND') ||
-                               error.message.includes('ENETUNREACH') ||
-                               error.message.includes('timeout') ||
-                               error.code === 'ECONNREFUSED' ||
-                               error.code === 'ETIMEDOUT';
-      
+      const isConnectionError = error.message.includes('ECONNREFUSED') ||
+        error.message.includes('ETIMEDOUT') ||
+        error.message.includes('ENOTFOUND') ||
+        error.message.includes('ENETUNREACH') ||
+        error.message.includes('timeout') ||
+        error.code === 'ECONNREFUSED' ||
+        error.code === 'ETIMEDOUT';
+
       const status = isConnectionError ? MACHINE_STATUS.UNREACHABLE : MACHINE_STATUS.ERROR;
       machine.lastStatus = status;
       machine.lastUpdated = new Date();
-      
+
       logger.error(`${status === 'UNREACHABLE' ? 'Connection failed' : 'Machine error'} for ${machineId}:`, error);
-      
+
       // Still update database with error status
       // CRITICAL: Clear all operational data when UNREACHABLE to avoid showing stale/fake data
       try {
@@ -377,7 +385,7 @@ class MachineManager {
           protocolUsed: status,
           responseTimeMs: 0,
           consecutiveFailures: machine.consecutiveErrors,
-          
+
           // Extended CGI fields - clear all to null (no data available)
           total_trays: 0,  // Clear total_trays when machine is unreachable
           tray_pos_flag: null,
@@ -408,7 +416,7 @@ class MachineManager {
       } catch (dbError) {
         logger.error(`Database error for machine ${machineId}:`, dbError);
       }
-      
+
       return {
         machineId,
         status,
@@ -430,16 +438,16 @@ class MachineManager {
 
     logger.info(`Polling ${this.machines.size} machines...`);
     const startTime = Date.now();
-    
+
     // Poll all machines in parallel for better performance
-    const pollPromises = Array.from(this.machines.keys()).map(machineId => 
+    const pollPromises = Array.from(this.machines.keys()).map(machineId =>
       this.pollMachine(machineId)
     );
-    
+
     try {
       const results = await Promise.allSettled(pollPromises);
       const totalTime = Date.now() - startTime;
-      
+
       // Process results
       const pollResults = results.map((result, index) => {
         if (result.status === 'fulfilled') {
@@ -449,11 +457,11 @@ class MachineManager {
           logger.error(`Failed to poll machine ${machineId}:`, result.reason);
           const machine = this.machines.get(machineId);
           const errorMsg = result.reason?.message || 'Unknown error';
-          const isConnectionError = errorMsg.includes('ECONNREFUSED') || 
-                                   errorMsg.includes('ETIMEDOUT') ||
-                                   errorMsg.includes('ENOTFOUND') ||
-                                   errorMsg.includes('timeout');
-          
+          const isConnectionError = errorMsg.includes('ECONNREFUSED') ||
+            errorMsg.includes('ETIMEDOUT') ||
+            errorMsg.includes('ENOTFOUND') ||
+            errorMsg.includes('timeout');
+
           return {
             machineId,
             status: isConnectionError ? MACHINE_STATUS.UNREACHABLE : MACHINE_STATUS.ERROR,
@@ -463,16 +471,16 @@ class MachineManager {
           };
         }
       });
-      
+
       // Log summary
       const successful = pollResults.filter(r => r.status === MACHINE_STATUS.RUNNING).length;
       const unreachable = pollResults.filter(r => r.status === MACHINE_STATUS.UNREACHABLE).length;
       const errors = pollResults.filter(r => r.status === MACHINE_STATUS.ERROR).length;
-      
+
       logger.info(`Polling completed: ${successful} running, ${unreachable} unreachable, ${errors} errors (${totalTime}ms total)`);
-      
+
       return pollResults;
-      
+
     } catch (error) {
       logger.error('Error during polling cycle:', error);
       return [];
@@ -490,7 +498,7 @@ class MachineManager {
 
     logger.info(`Starting automatic polling every ${this.pollingIntervalMs / 1000} seconds`);
     this.isPolling = true;
-    
+
     // Immediate first poll for instant feedback
     logger.info('Executing immediate initial poll...');
     try {
@@ -500,7 +508,7 @@ class MachineManager {
     } catch (error) {
       logger.error('Initial poll failed:', error);
     }
-    
+
     // Set up interval for subsequent polls
     this.pollingInterval = setInterval(async () => {
       try {
@@ -509,7 +517,7 @@ class MachineManager {
         logger.error('Polling cycle error:', error);
       }
     }, this.pollingIntervalMs);
-    
+
     return true;
   }
 
@@ -524,12 +532,12 @@ class MachineManager {
 
     logger.info('Stopping automatic polling');
     this.isPolling = false;
-    
+
     if (this.pollingInterval) {
       clearInterval(this.pollingInterval);
       this.pollingInterval = null;
     }
-    
+
     return true;
   }
 
@@ -538,7 +546,7 @@ class MachineManager {
    */
   async testAllConnections() {
     logger.info('Testing connections to all machines...');
-    
+
     const testPromises = Array.from(this.machines.entries()).map(async ([machineId, machine]) => {
       try {
         const isConnected = await machine.client.testConnection();
@@ -561,17 +569,17 @@ class MachineManager {
         };
       }
     });
-    
+
     const results = await Promise.allSettled(testPromises);
-    const testResults = results.map(result => 
+    const testResults = results.map(result =>
       result.status === 'fulfilled' ? result.value : { connected: false, error: 'Test failed' }
     );
-    
+
     const connected = testResults.filter(r => r.connected).length;
     const total = testResults.length;
-    
+
     logger.info(`Connection test completed: ${connected}/${total} machines reachable`);
-    
+
     return testResults;
   }
 
@@ -583,7 +591,7 @@ class MachineManager {
       isPolling: this.isPolling,
       intervalMs: this.pollingIntervalMs,
       machineCount: this.machines.size,
-      nextPollIn: this.isPolling && this.pollingInterval ? 
+      nextPollIn: this.isPolling && this.pollingInterval ?
         this.pollingIntervalMs - (Date.now() % this.pollingIntervalMs) : null
     };
   }
@@ -596,19 +604,19 @@ class MachineManager {
       logger.error('Polling interval must be at least 1000ms');
       return false;
     }
-    
+
     const wasPolling = this.isPolling;
     if (wasPolling) {
       this.stopPolling();
     }
-    
+
     this.pollingIntervalMs = intervalMs;
     logger.info(`Polling interval set to ${intervalMs}ms`);
-    
+
     if (wasPolling) {
       this.startPolling();
     }
-    
+
     return true;
   }
 
@@ -622,27 +630,27 @@ class MachineManager {
     if (typeof trayNumber !== 'number' || !Number.isInteger(trayNumber)) {
       return false;
     }
-    
+
     // Must be positive and within reasonable bounds (1-200)
     if (trayNumber <= 0 || trayNumber > 200) {
       return false;
     }
-    
+
     // Check for sentinel values (values with MSB set or near standard sentinels)
     if ((trayNumber & 0x80000000) !== 0) {
       return false; // MSB is set (standard sentinel pattern)
     }
-    
+
     // Check for values near standard sentinels (0x80000000 ± 1000)
     if (trayNumber >= 2147482648 && trayNumber <= 2147484648) {
       return false;
     }
-    
+
     // Check against machine capacity if provided
     if (maxTrays > 0 && trayNumber > maxTrays) {
       return false;
     }
-    
+
     return true;
   }
 
@@ -655,21 +663,21 @@ class MachineManager {
     if (typeof capacity !== 'number' || !Number.isInteger(capacity)) {
       return false;
     }
-    
+
     // Capacity must be positive and within reasonable bounds (1-500)
     if (capacity <= 0 || capacity > 500) {
       return false;
     }
-    
+
     // Check for sentinel values (same as tray numbers)
     if ((capacity & 0x80000000) !== 0) {
       return false;
     }
-    
+
     if (capacity >= 2147482648 && capacity <= 2147484648) {
       return false;
     }
-    
+
     return true;
   }
 
@@ -682,18 +690,18 @@ class MachineManager {
     if (typeof height !== 'number') {
       return false;
     }
-    
+
     // Height in mm (0-5000mm = 5m max)
     // Allow 0 for empty/unknown height
     if (height < 0 || height > 5000) {
       return false;
     }
-    
+
     // Check for sentinel values
     if ((height & 0x80000000) !== 0) {
       return false;
     }
-    
+
     return true;
   }
 
@@ -706,18 +714,18 @@ class MachineManager {
     if (typeof weight !== 'number') {
       return false;
     }
-    
+
     // Weight in kg (0-1000kg max)
     // Allow 0 for empty/unknown weight
     if (weight < 0 || weight > 1000) {
       return false;
     }
-    
+
     // Check for sentinel values
     if ((weight & 0x80000000) !== 0) {
       return false;
     }
-    
+
     return true;
   }
 
@@ -727,20 +735,20 @@ class MachineManager {
    */
   async trackTrayStateChange(machineId, clientData) {
     if (!clientData) return;
-    
+
     const currentTray = clientData.current_tray || 0;
     const trayHeight = clientData.tray_height || 0;
     const previousState = this.trayStates.get(machineId);
-    
+
     // Case 1: Tray arrived (no tray before, tray present now)
     if (currentTray > 0 && (!previousState || previousState.trayNumber === 0)) {
       logger.info(`📥 Tray ARRIVAL detected: Machine=${machineId}, Tray #${currentTray}, Height=${trayHeight}`);
       await recordTrayArrival(machineId, currentTray, trayHeight);
-      
+
       // Get and log visit statistics
       const stats = await getTrayVisitStats(machineId, currentTray);
       logger.info(`   └─ Visit stats: Today=${stats.today_visits}, All-time=${stats.all_time_visits}`);
-      
+
       this.trayStates.set(machineId, {
         trayNumber: currentTray,
         lastSeen: new Date()
@@ -750,7 +758,7 @@ class MachineManager {
     else if (currentTray === 0 && previousState && previousState.trayNumber > 0) {
       logger.info(`📤 Tray DEPARTURE detected: Machine=${machineId}, Tray #${previousState.trayNumber}`);
       await recordTrayDeparture(machineId, previousState.trayNumber);
-      
+
       this.trayStates.set(machineId, {
         trayNumber: 0,
         lastSeen: new Date()
@@ -759,17 +767,17 @@ class MachineManager {
     // Case 3: Tray changed (different tray number)
     else if (currentTray > 0 && previousState && previousState.trayNumber > 0 && currentTray !== previousState.trayNumber) {
       logger.info(`🔄 Tray CHANGE detected: Machine=${machineId}, Old=#${previousState.trayNumber}, New=#${currentTray}`);
-      
+
       // Record departure of old tray
       await recordTrayDeparture(machineId, previousState.trayNumber);
-      
+
       // Record arrival of new tray
       await recordTrayArrival(machineId, currentTray, trayHeight);
-      
+
       // Get and log visit statistics for new tray
       const stats = await getTrayVisitStats(machineId, currentTray);
       logger.info(`   └─ New tray stats: Today=${stats.today_visits}, All-time=${stats.all_time_visits}`);
-      
+
       this.trayStates.set(machineId, {
         trayNumber: currentTray,
         lastSeen: new Date()
@@ -787,6 +795,30 @@ class MachineManager {
       // No change, do nothing
     }
   }
+
+  /**
+   * Track error state changes
+   * Detects when error codes change and logs to error_history table
+   */
+  async trackErrorStateChange(machineId, newErrorCode) {
+    const previousErrorCode = this.errorStates.get(machineId);
+
+    // Normalize error codes
+    const normalizedNew = newErrorCode || '0000';
+    const normalizedOld = previousErrorCode || '0000';
+
+    // Only log if error code actually changed
+    if (normalizedNew !== normalizedOld) {
+      logger.info(`⚠️ Error code change for ${machineId}: ${normalizedOld} -> ${normalizedNew}`);
+
+      // Log the error change to the database
+      await logErrorChange(machineId, normalizedNew, normalizedOld);
+
+      // Update tracked state
+      this.errorStates.set(machineId, normalizedNew);
+    }
+  }
 }
 
 module.exports = { MachineManager, MACHINE_STATUS };
+

@@ -1,154 +1,144 @@
-C:\Machine monitoring\backend>npm start
-
-> machine-monitoring-backend@1.0.0 start
-> node server.js
-
-07/11/2025, 15:52:41 [info]: Initializing database...
-07/11/2025, 15:52:41 [info]: Running data type migrations (INTEGER -> BIGINT)...
-07/11/2025, 15:52:41 [info]: Data type migrations completed
-07/11/2025, 15:52:41 [info]: Database initialized successfully
-07/11/2025, 15:52:41 [info]: Initializing polling service...
-07/11/2025, 15:52:41 [info]: Initializing polling service...
-07/11/2025, 15:52:41 [info]: Added machine Store Shuttle XP 004 (C3000) at 192.168.82.77:80
-07/11/2025, 15:52:41 [info]: Added machine Store Shuttle XP 005 (C3000) at 192.168.82.79:80
-07/11/2025, 15:52:41 [info]: Added machine Store Shuttle XP 006 (C3000) at 192.168.82.81:80
-07/11/2025, 15:52:41 [info]: Added machine TRD Shuttle XP 001 (C3000) at 192.168.82.85:80
-07/11/2025, 15:52:41 [info]: Added machine AFM Shuttle XP 007 (C3000) at 192.168.82.83:80
-07/11/2025, 15:52:41 [info]: C2000 Store Shuttle XP 002 - Using UDP port 2003 (TCP not available)
-07/11/2025, 15:52:41 [info]: Added machine Store Shuttle XP 002 (C2000) at 192.168.82.76:2003
-07/11/2025, 15:52:41 [info]: Initialized with 6 machines
-07/11/2025, 15:52:41 [info]: Marking 6 machines as INACTIVE: Store Shuttle XP 002, Store Shuttle XP 004, AFM Shuttle XP 007, Store Shuttle XP 006, TRD Shuttle XP 001, Store Shuttle XP 005
-07/11/2025, 15:52:42 [info]: Marked 6 machines as inactive
-07/11/2025, 15:52:42 [info]: Machine lifecycle sync completed. Active: 6, Deactivated: 6
-07/11/2025, 15:52:42 [info]: ✅ Restored tray states for 2 machine(s) from database
-07/11/2025, 15:52:42 [info]:    └─ Store Shuttle XP 005: Tray #5 (last seen: 7/11/2025, 3:48:00 pm)
-07/11/2025, 15:52:42 [info]:    └─ Store Shuttle XP 006: Tray #44 (last seen: 7/11/2025, 3:36:34 pm)
-07/11/2025, 15:52:42 [info]: Starting automatic polling...
-07/11/2025, 15:52:42 [info]: Starting polling service...
-07/11/2025, 15:52:42 [info]: Testing connections to all machines...
-07/11/2025, 15:52:42 [info]: Machine Monitoring Backend started on port 5000
-07/11/2025, 15:52:42 [info]: API available at: http://localhost:5000/api/status
-07/11/2025, 15:52:42 [info]: Health check at: http://localhost:5000/api/status/health/check
-07/11/2025, 15:52:42 [info]: GET /api/status - ::ffff:127.0.0.1
-07/11/2025, 15:52:42 [info]: C2000 192.168.82.76:2003 - Status request sent (W command)
-07/11/2025, 15:52:42 [info]:   → HEX: 02 57 30 31 30 30 30 30 30 30 30 30 30 30 30 30 31 03
-07/11/2025, 15:52:42 [info]:   → ASCII: <02>W010000000000001<03>
-07/11/2025, 15:52:42 [info]:   → Length: 18 bytes
-07/11/2025, 15:52:42 [info]: C2000 192.168.82.76:2003 - Response received from 192.168.82.76:2003
-07/11/2025, 15:52:42 [info]:   → HEX: 15
-07/11/2025, 15:52:42 [info]:   → ASCII: <15>
-07/11/2025, 15:52:42 [info]:   → Length: 1 bytes
-07/11/2025, 15:52:42 [info]: GET /api/sessions/stats - ::ffff:127.0.0.1
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.81:2003 - Sending T3 status request to REAL machine
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.77:2003 - Sending T3 status request to REAL machine
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.79:2003 - Sending T3 status request to REAL machine
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.83:2003 - Sending T3 status request to REAL machine
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.81:2003 - REAL RESPONSE received from 192.168.82.81:2003 (1 bytes)
-07/11/2025, 15:52:42 [warn]: C3000 UDP - NAK received (CGI mode active? Parameter 400.1=OFF)
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.81:2003 - Parsed status: ERROR
-07/11/2025, 15:52:42 [info]: C3000 192.168.82.81 - Connection test results: HTTP=true, UDP=true
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.79:2003 - REAL RESPONSE received from 192.168.82.79:2003 (1 bytes)
-07/11/2025, 15:52:42 [warn]: C3000 UDP - NAK received (CGI mode active? Parameter 400.1=OFF)
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.79:2003 - Parsed status: ERROR
-07/11/2025, 15:52:42 [info]: C3000 192.168.82.79 - Connection test results: HTTP=true, UDP=true
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.77:2003 - REAL RESPONSE received from 192.168.82.77:2003 (1 bytes)
-07/11/2025, 15:52:42 [warn]: C3000 UDP - NAK received (CGI mode active? Parameter 400.1=OFF)
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.77:2003 - Parsed status: ERROR
-07/11/2025, 15:52:42 [info]: C3000 192.168.82.77 - Connection test results: HTTP=true, UDP=true
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.83:2003 - REAL RESPONSE received from 192.168.82.83:2003 (1 bytes)
-07/11/2025, 15:52:42 [warn]: C3000 UDP - NAK received (CGI mode active? Parameter 400.1=OFF)
-07/11/2025, 15:52:42 [info]: C3000 UDP 192.168.82.83:2003 - Parsed status: ERROR
-07/11/2025, 15:52:42 [info]: C3000 192.168.82.83 - Connection test results: HTTP=true, UDP=true
-07/11/2025, 15:52:48 [info]: C3000 UDP 192.168.82.85:2003 - Sending T3 status request to REAL machine
-07/11/2025, 15:52:53 [warn]: C3000 UDP 192.168.82.85:2003 - Request timeout (no response after 5000ms)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.85 - Connection test results: HTTP=true, UDP=true
-07/11/2025, 15:52:53 [info]: Connection test completed: 6/6 machines reachable
-07/11/2025, 15:52:53 [info]: 6/6 machines are reachable
-07/11/2025, 15:52:53 [info]: Starting automatic polling every 20 seconds
-07/11/2025, 15:52:53 [info]: Executing immediate initial poll...
-07/11/2025, 15:52:53 [info]: Polling 6 machines...
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81:80 - Getting detailed CGI status using BATCH READ optimization
-07/11/2025, 15:52:53 [info]: C2000 192.168.82.76:2003 - Status request sent (W command)
-07/11/2025, 15:52:53 [info]:   → HEX: 02 57 30 31 30 30 30 30 30 30 30 30 30 30 30 30 31 03
-07/11/2025, 15:52:53 [info]:   → ASCII: <02>W010000000000001<03>
-07/11/2025, 15:52:53 [info]:   → Length: 18 bytes
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79:80 - Getting detailed CGI status using BATCH READ optimization
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77:80 - Getting detailed CGI status using BATCH READ optimization
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83:80 - Getting detailed CGI status using BATCH READ optimization
-07/11/2025, 15:52:53 [info]: C2000 192.168.82.76:2003 - Response received from 192.168.82.76:2003
-07/11/2025, 15:52:53 [info]:   → HEX: 15
-07/11/2025, 15:52:53 [info]:   → ASCII: <15>
-07/11/2025, 15:52:53 [info]:   → Length: 1 bytes
-07/11/2025, 15:52:53 [warn]: Machine Store Shuttle XP 002 has ERROR condition (consecutive: 1)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - Sending CGI command 0x0002 (GetDoorStatus) to DBW2
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - Sending CGI command 0x0002 (GetDoorStatus) to DBW2
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - Sending CGI command 0x0002 (GetDoorStatus) to DBW2
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - Sending CGI command 0x0002 (GetDoorStatus) to DBW2
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - CGI Response for DB904.DBW2:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.81:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:36:43 GMT","last-modified":"Fri, 07 Nov 2025 15:36:43 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "0" (length: 1)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 0
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - Command processed by PLC (DBW2=0 after 100ms)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - CGI Response for DB904.DBW2:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.77:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 03:50:49 GMT","last-modified":"Fri, 07 Nov 2025 03:50:49 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "0" (length: 1)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 0
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - Command processed by PLC (DBW2=0 after 100ms)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - CGI Response for DB904.DBW2:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.83:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:41:18 GMT","last-modified":"Fri, 07 Nov 2025 15:41:18 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "0" (length: 1)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 0
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - Command processed by PLC (DBW2=0 after 100ms)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - CGI Response for DB904.DBW2:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.79:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:16:03 GMT","last-modified":"Fri, 07 Nov 2025 15:16:03 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "0" (length: 1)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 0
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - Command processed by PLC (DBW2=0 after 100ms)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - CGI Response for DB904.DBD4:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.81:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:36:43 GMT","last-modified":"Fri, 07 Nov 2025 15:36:43 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "131072" (length: 6)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 131072
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - Command response: 0x00020000 (131072)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - ✅ GetDoorStatus successful with HostID=32769
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - ✅ GetDoorStatus command successful, reading output parameters in BATCH...
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - CGI Response for DB904.DBD4:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.77:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 03:50:49 GMT","last-modified":"Fri, 07 Nov 2025 03:50:49 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "131072" (length: 6)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 131072
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - Command response: 0x00020000 (131072)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - ✅ GetDoorStatus successful with HostID=32769
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.77 - ✅ GetDoorStatus command successful, reading output parameters in BATCH...
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - CGI Response for DB904.DBD4:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.83:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:41:18 GMT","last-modified":"Fri, 07 Nov 2025 15:41:18 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "131072" (length: 6)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 131072
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - Command response: 0x00020000 (131072)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - ✅ GetDoorStatus successful with HostID=32769
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.83 - ✅ GetDoorStatus command successful, reading output parameters in BATCH...
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - CGI Response for DB904.DBD4:
-07/11/2025, 15:52:53 [info]:   → URL: http://192.168.82.79:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
-07/11/2025, 15:52:53 [info]:   → HTTP Status: 200 OK
-07/11/2025, 15:52:53 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 07 Nov 2025 15:16:04 GMT","last-modified":"Fri, 07 Nov 2025 15:16:04 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
-07/11/2025, 15:52:53 [info]:   → Raw Response: "131072" (length: 6)
-07/11/2025, 15:52:53 [info]:   → ✅ Parsed Value: 131072
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - Command response: 0x00020000 (131072)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - ✅ GetDoorStatus successful with HostID=32769
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.79 - ✅ GetDoorStatus command successful, reading output parameters in BATCH...
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - ✅ BATCH READ successful! Got 9 values in 1 request
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - MachineBusy (DBW114) = 32768 (running=true)
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - CurTrayLower (DBD542) = 44 [TRAY PRESENT]
-07/11/2025, 15:52:53 [info]: C3000 192.168.82.81 - OpeningMsg (DBD102) = 0
+27:36 [info]:   → ✅ Parsed Value: 131072
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - Command response: 0x00020000 (131072)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - ✅ GetDoorStatus successful with HostID=32769
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - ✅ GetDoorStatus command successful, reading output parameters in BATCH...
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - ✅ BATCH READ successful! Got 10 values in 1 request
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - MachineBusy (DBW114) = 32768 (running=true)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - CurTrayLower (DBD542) = 31 [TRAY PRESENT]
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - OpeningMsg (DBD102) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - MachineMsg (DBD106) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - TrayPosFlag (DBW120) = 1
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - AutomaticMode (DBW634) = 0 (raw sentinel: 32768)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - OpeningBusy (DBW620) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - LiftPosition (DBD736) = 0 mm
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - TotalTrays (DBD142) = 48 (raw: 2147483696)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - Real tray 31 detected, reading weight & height...
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - Getting TrayInfo for tray 31 using command 0x0011
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - ✅ BATCH READ successful! Got 10 values in 1 request
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - MachineBusy (DBW114) = 32768 (running=true)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - CurTrayLower (DBD542) = 0 [NO TRAY]
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - OpeningMsg (DBD102) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - MachineMsg (DBD106) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - TrayPosFlag (DBW120) = 0 (raw sentinel: 32768)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - AutomaticMode (DBW634) = 1
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - OpeningBusy (DBW620) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - LiftPosition (DBD736) = 0 mm
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - TotalTrays (DBD142) = 43 (raw: 2147483691)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - Sentinel tray value detected (2147483648), NO REAL TRAY PRESENT
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - 🚀 BATCH READ complete: NO TRAY, Weight=0kg, Running=true, Error=0000, Capacity=43 trays
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.83 - COMPLETE C3000 ERROR DETECTION:
+06/02/2026, 14:27:36 [info]:   → System Status: OK (MachineMsg=0)
+06/02/2026, 14:27:36 [info]:   → Machine Error: [OK] (MachineMsg=0)
+06/02/2026, 14:27:36 [info]:   → Opening Error: [OK] (OpeningMsg=0)
+06/02/2026, 14:27:36 [info]:   → Machine Busy: [IDLE] (MachineBusy=0) - Normal operation
+06/02/2026, 14:27:36 [info]:   → Opening Busy: [IDLE] (OpeningBusy=0) - Normal operation
+06/02/2026, 14:27:36 [info]:   → Tray Position: [OK] (Current=0, TrayPosFlag=0)
+06/02/2026, 14:27:36 [info]:   → Unknown Tray: [OK] (UnknownTray=0)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - ✅ BATCH READ successful! Got 10 values in 1 request
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - MachineBusy (DBW114) = 32768 (running=true)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - CurTrayLower (DBD542) = 29 [TRAY PRESENT]
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - OpeningMsg (DBD102) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - MachineMsg (DBD106) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - TrayPosFlag (DBW120) = 1
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - AutomaticMode (DBW634) = 0 (raw sentinel: 32768)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - OpeningBusy (DBW620) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - LiftPosition (DBD736) = 0 mm
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - TotalTrays (DBD142) = 45 (raw: 2147483693)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - Real tray 29 detected, reading weight & height...
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - Getting TrayInfo for tray 29 using command 0x0011
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - ✅ BATCH READ successful! Got 10 values in 1 request
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - MachineBusy (DBW114) = 32768 (running=true)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - CurTrayLower (DBD542) = 47 [TRAY PRESENT]
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - OpeningMsg (DBD102) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - MachineMsg (DBD106) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - TrayPosFlag (DBW120) = 1
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - AutomaticMode (DBW634) = 0 (raw sentinel: 32768)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - OpeningBusy (DBW620) = 0
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - LiftPosition (DBD736) = 0 mm
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - TotalTrays (DBD142) = 49 (raw: 2147483697)
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - Real tray 47 detected, reading weight & height...
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - Getting TrayInfo for tray 47 using command 0x0011
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.79 - Sending CGI command 0x0011 (TrayInfo) to DBW2
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.77 - Sending CGI command 0x0011 (TrayInfo) to DBW2
+06/02/2026, 14:27:36 [info]: C3000 192.168.82.81 - Sending CGI command 0x0011 (TrayInfo) to DBW2
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - CGI Response for DB904.DBW2:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.79:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 13:49:28 GMT","last-modified":"Fri, 06 Feb 2026 13:49:28 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "0" (length: 1)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 0
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - Command processed by PLC (DBW2=0 after 100ms)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - CGI Response for DB904.DBW2:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.77:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 02:24:52 GMT","last-modified":"Fri, 06 Feb 2026 02:24:52 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "0" (length: 1)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 0
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - Command processed by PLC (DBW2=0 after 100ms)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - CGI Response for DB904.DBD4:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.79:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 13:49:28 GMT","last-modified":"Fri, 06 Feb 2026 13:49:28 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "1114112" (length: 7)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 1114112
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - Command response: 0x00110000 (1114112)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - TrayInfo command successful with HostID=32769
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - CGI Response for DB904.DBD4:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.77:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 02:24:52 GMT","last-modified":"Fri, 06 Feb 2026 02:24:52 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "1114112" (length: 7)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 1114112
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - Command response: 0x00110000 (1114112)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - TrayInfo command successful with HostID=32769
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - CGI Response for DB904.DBW2:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.81:80/cgi-bin/readVal.exe?PDP,,DB904.DBW2,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 14:07:12 GMT","last-modified":"Fri, 06 Feb 2026 14:07:12 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "0" (length: 1)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 0
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - Command processed by PLC (DBW2=0 after 100ms)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - 🚀 BATCH READ complete: Tray #31, Weight=62kg, Running=true, Error=0000, Capacity=48 trays
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.79 - COMPLETE C3000 ERROR DETECTION:
+06/02/2026, 14:27:37 [info]:   → System Status: OK (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Error: [OK] (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Opening Error: [OK] (OpeningMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Busy: [IDLE] (MachineBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Opening Busy: [IDLE] (OpeningBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Tray Position: [OK] (Current=31, TrayPosFlag=1)
+06/02/2026, 14:27:37 [info]:   → Unknown Tray: [OK] (UnknownTray=0)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - CGI Response for DB904.DBD4:
+06/02/2026, 14:27:37 [info]:   → URL: http://192.168.82.81:80/cgi-bin/readVal.exe?PDP,,DB904.DBD4,u
+06/02/2026, 14:27:37 [info]:   → HTTP Status: 200 OK
+06/02/2026, 14:27:37 [info]:   → Headers: {"cache-control":"no-store","connection":"keep-alive","content-type":"text/plain","date":"Fri, 06 Feb 2026 14:07:12 GMT","last-modified":"Fri, 06 Feb 2026 14:07:12 GMT","server":"Saia PCD3M9K17/1.10.32.2","transfer-encoding":"chunked"}
+06/02/2026, 14:27:37 [info]:   → Raw Response: "1114112" (length: 7)
+06/02/2026, 14:27:37 [info]:   → ✅ Parsed Value: 1114112
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - Command response: 0x00110000 (1114112)
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - TrayInfo command successful with HostID=32769
+06/02/2026, 14:27:37 [info]: GET /api/status - ::1
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - 🚀 BATCH READ complete: Tray #29, Weight=74kg, Running=true, Error=0000, Capacity=45 trays
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.77 - COMPLETE C3000 ERROR DETECTION:
+06/02/2026, 14:27:37 [info]:   → System Status: OK (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Error: [OK] (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Opening Error: [OK] (OpeningMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Busy: [IDLE] (MachineBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Opening Busy: [IDLE] (OpeningBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Tray Position: [OK] (Current=29, TrayPosFlag=1)
+06/02/2026, 14:27:37 [info]:   → Unknown Tray: [OK] (UnknownTray=0)
+06/02/2026, 14:27:37 [info]: GET /api/sessions/stats - ::1
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - 🚀 BATCH READ complete: Tray #47, Weight=179kg, Running=true, Error=0000, Capacity=49 trays
+06/02/2026, 14:27:37 [info]: C3000 192.168.82.81 - COMPLETE C3000 ERROR DETECTION:
+06/02/2026, 14:27:37 [info]:   → System Status: OK (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Error: [OK] (MachineMsg=0)
+06/02/2026, 14:27:37 [info]:   → Opening Error: [OK] (OpeningMsg=0)
+06/02/2026, 14:27:37 [info]:   → Machine Busy: [IDLE] (MachineBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Opening Busy: [IDLE] (OpeningBusy=0) - Normal operation
+06/02/2026, 14:27:37 [info]:   → Tray Position: [OK] (Current=47, TrayPosFlag=1)
+06/02/2026, 14:27:37 [info]:   → Unknown Tray: [OK] (UnknownTray=0)
+06/02/2026, 14:27:37 [warn]: C3000 192.168.82.85 - HTTP failed (UNREACHABLE), trying UDP fallback (attempt 7)
+06/02/2026, 14:27:37 [info]: C3000 UDP 192.168.82.85:2003 - Sending T3 status request to REAL machine
+06/02/2026, 14:27:42 [warn]: C3000 UDP 192.168.82.85:2003 - Request timeout (no response after 5000ms)
+06/02/2026, 14:27:42 [error]: C3000 192.168.82.85 - Both HTTP and UDP failed (HTTP: UNREACHABLE, UDP: UNREACHABLE)
+06/02/2026, 14:27:42 [warn]: Circuit breaker OPENED for TRD Shuttle XP 001 - too many failures
+06/02/2026, 14:27:42 [warn]: Machine TRD Shuttle XP 001 status: UNREACHABLE (consecutive: 7)
+06/02/2026, 14:27:42 [info]:

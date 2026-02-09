@@ -5,7 +5,6 @@ const path = require('path');
 const fs = require('fs');
 const basicAuth = require('express-basic-auth');
 
-// Import our modules
 const {
   initializeDatabase,
   closeDatabase,
@@ -17,12 +16,28 @@ const {
   getMostActiveTrays,
   closeAllOpenSessions,
   cleanupStaleDowntimeTracking,
+  // Error history functions
+  getErrorHistory,
+  getErrorStats,
+  getCurrentError,
+  // Maintenance log functions
+  createMaintenanceLog,
+  getMaintenanceLogs,
+  getMaintenanceLogById,
+  updateMaintenanceLog,
+  deleteMaintenanceLog,
+  getMaintenanceStats,
+  getUpcomingMaintenance,
+  // Monthly reports functions
+  getMonthlyErrorBreakdown,
+  getMonthlyTrayActivity,
+  getMonthlyMaintenanceBreakdown,
   pool,
   logger
 } = require('./db/database');
 const statusRoutes = require('./routes/status');
 const PollingService = require('./polling/poller');
-const { getMaxWeightPerTray, getTrayWeightLimit, getTotalLoadCapacity } = require('./config/machineConfig');
+const { getMaxWeightPerTray, getTrayWeightLimit, getTotalLoadCapacity, getThresholds } = require('./config/machineConfig');
 
 // Create Express app
 const app = express();
@@ -354,6 +369,8 @@ app.get('/api/tray/:machineId', async (req, res) => {
       occupied_load_capacity: Math.round(occupiedLoadCapacity),
       available_load_capacity: Math.round(availableLoadCapacity),
       load_utilization_percentage: loadUtilizationPercentage,
+      // Thresholds for tray type classification (from config)
+      thresholds: getThresholds(),
       timestamp: new Date().toISOString()
     });
   } catch (error) {
@@ -568,6 +585,430 @@ app.get('/api/session-stats/:machineId', async (req, res) => {
   }
 });
 
+// ==================== MONTHLY REPORTS ENDPOINT ====================
+
+// Get monthly aggregated report data for all machines
+app.get('/api/reports/monthly', async (req, res) => {
+  try {
+    const year = parseInt(req.query.year) || new Date().getFullYear();
+    const machineId = req.query.machineId || null;
+
+    // Build monthly data for all 12 months
+    const monthlyData = [];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Get all detailed breakdowns in parallel
+    const [errorBreakdown, trayActivity, maintenanceBreakdown] = await Promise.all([
+      getMonthlyErrorBreakdown(machineId, year),
+      getMonthlyTrayActivity(machineId, year),
+      getMonthlyMaintenanceBreakdown(machineId, year)
+    ]);
+
+    for (let month = 0; month < 12; month++) {
+      const startDate = new Date(year, month, 1);
+      const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
+
+      // Get session stats for the month
+      let sessionStats;
+      if (machineId) {
+        sessionStats = await getSessionStats(machineId, startDate, endDate);
+        sessionStats = [{ machine_id: machineId, ...sessionStats }];
+      } else {
+        sessionStats = await getAllMachinesSessionStats(startDate, endDate);
+      }
+
+      // Aggregate stats across all machines for this month
+      let totalUptime = 0;
+      let totalDowntime = 0;
+      let totalErrors = 0;
+      let runningSessions = 0;
+      let errorSessions = 0;
+
+      sessionStats.forEach(stat => {
+        totalUptime += parseFloat(stat.uptime_seconds) || 0;
+        totalDowntime += parseFloat(stat.downtime_seconds) || 0;
+        totalErrors += parseInt(stat.error_sessions) || 0;
+        runningSessions += parseInt(stat.running_sessions) || 0;
+        errorSessions += parseInt(stat.error_sessions) || 0;
+      });
+
+      // Calculate efficiency/availability
+      const totalTime = totalUptime + totalDowntime;
+      const availability = totalTime > 0 ? Math.round((totalUptime / totalTime) * 100) : 0;
+
+      // Calculate MTBF (Mean Time Between Failures) in hours
+      // MTBF = Total Uptime / Number of Failures
+      const mtbf = errorSessions > 0 ? Math.round((totalUptime / 3600) / errorSessions * 10) / 10 : null;
+
+      // Calculate MTTR (Mean Time To Repair) in hours  
+      // MTTR = Total Downtime / Number of Failures
+      const mttr = errorSessions > 0 ? Math.round((totalDowntime / 3600) / errorSessions * 10) / 10 : null;
+
+      // Get month-specific breakdown data
+      const monthKey = month + 1;
+      const monthErrors = errorBreakdown[monthKey] || [];
+      const monthTray = trayActivity[monthKey] || {};
+      const monthMaintenance = maintenanceBreakdown[monthKey] || {};
+
+      monthlyData.push({
+        month: month + 1,
+        monthName: monthNames[month],
+        year: year,
+        // Performance Metrics
+        uptimeHours: Math.round(totalUptime / 3600 * 10) / 10,
+        downtimeHours: Math.round(totalDowntime / 3600 * 10) / 10,
+        availability: availability,
+        mtbf: mtbf,
+        mttr: mttr,
+        machineCount: sessionStats.length,
+        // Error Details
+        errorCount: totalErrors,
+        topErrors: monthErrors.slice(0, 5), // Top 5 errors by count
+        totalErrorDurationHours: monthErrors.reduce((sum, e) => sum + (e.duration_hours || 0), 0),
+        // Load/Tray Activity
+        totalTrayOperations: monthTray.total_operations || 0,
+        uniqueTraysAccessed: monthTray.unique_trays_accessed || 0,
+        avgOperationDuration: monthTray.avg_duration_seconds || 0,
+        peakDay: monthTray.peak_day,
+        peakDayOperations: monthTray.peak_count || 0,
+        // Maintenance/Breakdown
+        breakdownCount: monthMaintenance.breakdown_count || 0,
+        preventiveCount: monthMaintenance.preventive_count || 0,
+        correctiveCount: monthMaintenance.corrective_count || 0,
+        maintenanceHours: Math.round((monthMaintenance.total_hours || 0) * 10) / 10,
+        maintenanceCost: monthMaintenance.total_cost || 0
+      });
+    }
+
+    // Calculate year summary
+    const yearSummary = {
+      totalUptimeHours: Math.round(monthlyData.reduce((sum, m) => sum + m.uptimeHours, 0) * 10) / 10,
+      totalDowntimeHours: Math.round(monthlyData.reduce((sum, m) => sum + m.downtimeHours, 0) * 10) / 10,
+      totalErrors: monthlyData.reduce((sum, m) => sum + m.errorCount, 0),
+      averageAvailability: Math.round(monthlyData.reduce((sum, m) => sum + m.availability, 0) / 12),
+      // Calculate overall MTBF/MTTR
+      avgMtbf: Math.round(monthlyData.filter(m => m.mtbf).reduce((sum, m) => sum + m.mtbf, 0) / (monthlyData.filter(m => m.mtbf).length || 1) * 10) / 10,
+      avgMttr: Math.round(monthlyData.filter(m => m.mttr).reduce((sum, m) => sum + m.mttr, 0) / (monthlyData.filter(m => m.mttr).length || 1) * 10) / 10,
+      // Tray operations
+      totalTrayOperations: monthlyData.reduce((sum, m) => sum + m.totalTrayOperations, 0),
+      // Maintenance totals
+      totalBreakdowns: monthlyData.reduce((sum, m) => sum + m.breakdownCount, 0),
+      totalPreventive: monthlyData.reduce((sum, m) => sum + m.preventiveCount, 0),
+      totalCorrective: monthlyData.reduce((sum, m) => sum + m.correctiveCount, 0),
+      totalMaintenanceHours: Math.round(monthlyData.reduce((sum, m) => sum + m.maintenanceHours, 0) * 10) / 10,
+      totalMaintenanceCost: monthlyData.reduce((sum, m) => sum + m.maintenanceCost, 0),
+      // Best/worst months
+      bestMonth: monthlyData.reduce((best, m) => m.availability > best.availability ? m : best, monthlyData[0]),
+      worstMonth: monthlyData.reduce((worst, m) => m.availability < worst.availability ? m : worst, monthlyData[0])
+    };
+
+    res.json({
+      success: true,
+      year: year,
+      machineId: machineId,
+      monthlyData: monthlyData,
+      summary: yearSummary,
+      // Include detailed breakdowns for detailed reports
+      detailedBreakdowns: {
+        errors: errorBreakdown,
+        trayActivity: trayActivity,
+        maintenance: maintenanceBreakdown
+      },
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error('Error fetching monthly report data:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch monthly report data',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// ==================== ERROR HISTORY ENDPOINTS ====================
+
+// Get error history for a specific machine
+app.get('/api/errors/:machineId', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    const limit = parseInt(req.query.limit) || 100;
+    const startDate = req.query.startDate || null;
+    const endDate = req.query.endDate || null;
+
+    // Get error history with optional date filtering
+    const errorHistory = await getErrorHistory(machineId, limit, startDate, endDate);
+
+    // Get current error status from machine_status
+    const machines = await getAllMachineStatuses(false);
+    const machine = machines.find(m => m.machine_id === machineId);
+    const currentErrorCode = machine?.error_code || '0000';
+
+    res.json({
+      success: true,
+      machineId: machineId,
+      current_error_code: currentErrorCode,
+      has_active_error: currentErrorCode !== '0000' && currentErrorCode !== '0',
+      error_history: errorHistory,
+      count: errorHistory.length,
+      filters: {
+        startDate: startDate,
+        endDate: endDate,
+        limit: limit
+      },
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error fetching error history for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch error history',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get error statistics for a specific machine
+app.get('/api/errors/:machineId/stats', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+
+    // Get error stats
+    const stats = await getErrorStats(machineId);
+
+    // Get current active error
+    const currentError = await getCurrentError(machineId);
+
+    res.json({
+      success: true,
+      machineId: machineId,
+      current_error: currentError,
+      error_summary: stats.error_summary,
+      totals: stats.totals,
+      today: stats.today,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error fetching error stats for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch error statistics',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// ==================== MAINTENANCE LOG ENDPOINTS ====================
+
+// Get all maintenance logs for a machine
+app.get('/api/maintenance/:machineId', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    const options = {
+      limit: parseInt(req.query.limit) || 100,
+      offset: parseInt(req.query.offset) || 0,
+      status: req.query.status || null,
+      maintenance_type: req.query.type || null,
+      startDate: req.query.startDate || null,
+      endDate: req.query.endDate || null
+    };
+
+    const logs = await getMaintenanceLogs(machineId, options);
+    const stats = await getMaintenanceStats(machineId);
+
+    res.json({
+      success: true,
+      machineId: machineId,
+      maintenance_logs: logs,
+      count: logs.length,
+      stats: stats.summary,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error fetching maintenance logs for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch maintenance logs',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get maintenance statistics for a machine
+app.get('/api/maintenance/:machineId/stats', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    const stats = await getMaintenanceStats(machineId);
+
+    res.json({
+      success: true,
+      machineId: machineId,
+      ...stats,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error fetching maintenance stats for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch maintenance statistics',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Create a new maintenance log entry
+app.post('/api/maintenance/:machineId', async (req, res) => {
+  try {
+    const { machineId } = req.params;
+    const logData = req.body;
+
+    if (!logData.title) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required field: title',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    const newLog = await createMaintenanceLog(machineId, logData);
+
+    res.status(201).json({
+      success: true,
+      message: 'Maintenance log created successfully',
+      maintenance_log: newLog,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error creating maintenance log for ${req.params.machineId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create maintenance log',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get a single maintenance log by ID
+app.get('/api/maintenance/log/:logId', async (req, res) => {
+  try {
+    const { logId } = req.params;
+    const log = await getMaintenanceLogById(parseInt(logId));
+
+    if (!log) {
+      return res.status(404).json({
+        success: false,
+        error: 'Maintenance log not found',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    res.json({
+      success: true,
+      maintenance_log: log,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error fetching maintenance log ${req.params.logId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch maintenance log',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Update a maintenance log entry
+app.put('/api/maintenance/log/:logId', async (req, res) => {
+  try {
+    const { logId } = req.params;
+    const logData = req.body;
+
+    const updatedLog = await updateMaintenanceLog(parseInt(logId), logData);
+
+    if (!updatedLog) {
+      return res.status(404).json({
+        success: false,
+        error: 'Maintenance log not found',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Maintenance log updated successfully',
+      maintenance_log: updatedLog,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error updating maintenance log ${req.params.logId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update maintenance log',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Delete a maintenance log entry
+app.delete('/api/maintenance/log/:logId', async (req, res) => {
+  try {
+    const { logId } = req.params;
+    const deleted = await deleteMaintenanceLog(parseInt(logId));
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        error: 'Maintenance log not found',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Maintenance log deleted successfully',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error(`Error deleting maintenance log ${req.params.logId}:`, error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete maintenance log',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// Get upcoming scheduled maintenance for all machines
+app.get('/api/maintenance-upcoming', async (req, res) => {
+  try {
+    const upcoming = await getUpcomingMaintenance();
+
+    res.json({
+      success: true,
+      upcoming_maintenance: upcoming,
+      count: upcoming.length,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error('Error fetching upcoming maintenance:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch upcoming maintenance',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   logger.error('Unhandled error:', err);
@@ -652,7 +1093,7 @@ async function startServer() {
     await pollingService.initialize();
 
     // Start the server
-    const server = app.listen(PORT, () => {
+    server = app.listen(PORT, () => {
       logger.info(`Machine Monitoring Backend started on port ${PORT}`);
       logger.info(`API available at: http://localhost:${PORT}/api/status`);
       logger.info(`Health check at: http://localhost:${PORT}/api/status/health/check`);
